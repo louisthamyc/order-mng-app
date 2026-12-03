@@ -76,6 +76,6 @@ export function useProfile(userId: string | null) {
         throw new Error("A user ID is required to load the profile.");
       return authApi.profile({ id: userId }, api);
     },
-    enabled: false,
+    enabled: Boolean(userId),
   });
 }
