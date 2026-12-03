@@ -203,6 +203,7 @@ export default function SignUpScreen() {
           label="Create account"
           onPress={handleSubmit}
           loading={signup.isPending}
+          loadingLabel="Creating Account"
         />
       </View>
     </AuthLayout>
