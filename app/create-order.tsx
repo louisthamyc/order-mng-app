@@ -93,7 +93,7 @@ export default function CreateOrderScreen() {
   return (
     <KeyboardAvoidingView
       style={styles.keyboardView}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <Screen style={styles.screenContent}>
         <Header
