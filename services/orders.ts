@@ -12,7 +12,6 @@ export type Order = {
   assignor_id: string;
   assignee_id: string;
   status: string;
-  order_number: string;
   assign_at: string | null;
   priority: string;
   total_amount: number;
@@ -26,7 +25,6 @@ export type CreateOrderInput = Pick<
   | "assignor_id"
   | "assignee_id"
   | "status"
-  | "order_number"
   | "priority"
   | "total_amount"
   | "currency"

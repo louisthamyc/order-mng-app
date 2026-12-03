@@ -35,11 +35,7 @@ export default function OrdersScreen() {
     const matchesFilter =
       filter === "All" ||
       order.status.toLocaleLowerCase() === filter.toLocaleLowerCase();
-    const searchable = [
-      order.order_number,
-      order.client_name,
-      order.client_phone,
-    ]
+    const searchable = [order.order_id, order.client_name, order.client_phone]
       .filter(Boolean)
       .join(" ")
       .toLocaleLowerCase();
@@ -220,12 +216,6 @@ function OrderCard({ order }: { order: Order }) {
       : "Date unavailable";
   return (
     <Card style={screenStyles.orderCard}>
-      <View style={screenStyles.orderTop}>
-        <Text style={screenStyles.orderNumber} numberOfLines={1}>
-          {order.order_number || "Order"}
-        </Text>
-        <Pill label={status} tone={tone} />
-      </View>
       <View style={screenStyles.orderBottom}>
         <View style={screenStyles.profileAvatar}>
           <Text style={screenStyles.profileInitials}>{initials}</Text>
@@ -239,9 +229,12 @@ function OrderCard({ order }: { order: Order }) {
             <Text style={screenStyles.orderDate}>{date}</Text>
           </View>
         </View>
-        <Text style={screenStyles.amount} numberOfLines={1}>
-          {amount}
-        </Text>
+        <View style={screenStyles.amountStatus}>
+          <Pill label={status} tone={tone} />
+          <Text style={screenStyles.amount} numberOfLines={1}>
+            {amount}
+          </Text>
+        </View>
       </View>
     </Card>
   );
@@ -347,22 +340,9 @@ const screenStyles = StyleSheet.create({
   },
   retryText: { color: palette.white, fontSize: 12, fontWeight: "700" },
   orderList: { gap: 11 },
-  orderCard: { paddingHorizontal: 15, paddingVertical: 13, gap: 12 },
-  orderTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  orderNumber: {
-    flex: 1,
-    color: palette.ink,
-    fontSize: 14,
-    fontWeight: "700",
-    letterSpacing: 0.1,
-  },
+  orderCard: { paddingHorizontal: 15, paddingVertical: 15 },
   orderBottom: { flexDirection: "row", alignItems: "center", gap: 10 },
-  customerDetails: { flex: 1, gap: 4 },
+  customerDetails: { flex: 1, gap: 7 },
   customerName: {
     flexShrink: 1,
     color: palette.secondaryText,
@@ -371,20 +351,20 @@ const screenStyles = StyleSheet.create({
   },
   dateRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   orderDate: { color: palette.muted, fontSize: 10 },
+  amountStatus: { alignItems: "flex-end", gap: 7, maxWidth: "42%" },
   amount: {
-    maxWidth: "42%",
     color: palette.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "700",
     textAlign: "right",
   },
   profileAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 50,
+    height: 50,
+    borderRadius: 16,
     backgroundColor: palette.greenTint,
     alignItems: "center",
     justifyContent: "center",
   },
-  profileInitials: { color: palette.green, fontSize: 14, fontWeight: "700" },
+  profileInitials: { color: palette.green, fontSize: 17, fontWeight: "700" },
 });

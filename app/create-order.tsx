@@ -35,7 +35,6 @@ export default function CreateOrderScreen() {
   const [clientPhone, setClientPhone] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
   const [isAssigneeListOpen, setIsAssigneeListOpen] = useState(false);
-  const [orderNumber, setOrderNumber] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("MYR");
   const [priority, setPriority] = useState("Normal");
@@ -51,12 +50,9 @@ export default function CreateOrderScreen() {
       !clientName.trim() ||
       !clientAddress.trim() ||
       !clientPhone.trim() ||
-      !assigneeId.trim() ||
-      !orderNumber.trim()
+      !assigneeId.trim()
     ) {
-      setFormError(
-        "Add the client details, phone number, assignee, and order number to continue.",
-      );
+      setFormError("Add the client details and select an assignee to continue.");
       return;
     }
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
@@ -78,7 +74,6 @@ export default function CreateOrderScreen() {
       assignor_id: userId,
       assignee_id: assigneeId.trim(),
       status: "Processing",
-      order_number: orderNumber.trim(),
       priority,
       total_amount: parsedAmount,
       currency: currency.trim().toUpperCase(),
@@ -219,14 +214,6 @@ export default function CreateOrderScreen() {
               </ScrollView>
             ) : null}
           </View>
-          <Field
-            label="Order number"
-            value={orderNumber}
-            onChangeText={setOrderNumber}
-            placeholder="e.g. ORD-2409"
-            autoCapitalize="characters"
-          />
-
           <View style={styles.row}>
             <View style={styles.halfField}>
               <Field

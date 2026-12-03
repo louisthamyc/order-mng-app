@@ -146,7 +146,7 @@ export const styles = StyleSheet.create({
     borderRadius: 99,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
   },
   pillText: { fontSize: 10, lineHeight: 13, fontWeight: "700" },
 });
