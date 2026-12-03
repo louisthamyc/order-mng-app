@@ -6,11 +6,13 @@ export function PrimaryButton({
   onPress,
   disabled = false,
   loading = false,
+  loadingLabel = "Signing in...",
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  loadingLabel?: string;
 }) {
   const isDisabled = disabled || loading;
 
@@ -34,7 +36,7 @@ export function PrimaryButton({
         />
       ) : null}
       <Text style={styles.primaryButtonText}>
-        {loading ? "Signing in..." : label}
+        {loading ? loadingLabel : label}
       </Text>
     </Pressable>
   );

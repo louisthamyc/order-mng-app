@@ -49,6 +49,7 @@ export function AuthField({
   onChangeText,
   placeholder,
   error,
+  prefix,
   secureTextEntry = false,
   ...inputProps
 }: {
@@ -57,6 +58,7 @@ export function AuthField({
   onChangeText: (value: string) => void;
   placeholder: string;
   error?: string;
+  prefix?: string;
   secureTextEntry?: boolean;
 } & Omit<
   import("react-native").TextInputProps,
@@ -68,6 +70,7 @@ export function AuthField({
     <View style={authStyles.field}>
       <Text style={authStyles.label}>{label}</Text>
       <View style={[authStyles.inputShell, error && authStyles.inputError]}>
+        {prefix ? <Text style={authStyles.inputPrefix}>{prefix}</Text> : null}
         <TextInput
           accessibilityLabel={label}
           autoCorrect={false}
@@ -122,6 +125,15 @@ export const authStyles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   inputError: { borderColor: palette.red },
+  inputPrefix: {
+    color: palette.ink,
+    fontSize: 14,
+    fontWeight: "600",
+    marginRight: 12,
+    paddingRight: 12,
+    borderRightWidth: 1,
+    borderRightColor: palette.borderInput,
+  },
   input: {
     flex: 1,
     minWidth: 0,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Lucide } from "@react-native-vector-icons/lucide";
 import { AuthField, AuthLayout } from "../../components/auth-layout";
 import palette from "../../utils/colors";
 import { PrimaryButton } from "../../components/button";
@@ -54,7 +55,7 @@ export default function SignUpScreen() {
           email: email.trim(),
           password,
           role,
-          phone_number: phoneNumber.trim(),
+          phone_number: `60${phoneNumber}`,
         });
         router.replace("/");
       } catch {
@@ -106,10 +107,11 @@ export default function SignUpScreen() {
         />
         <AuthField
           label="Phone number"
-          placeholder="Enter your phone number"
+          prefix="+60"
+          placeholder="Enter phone number"
           value={phoneNumber}
           onChangeText={(value) => {
-            setPhoneNumber(value);
+            setPhoneNumber(sanitizeMalaysianPhone(value));
             setErrors((current) => ({ ...current, phoneNumber: undefined }));
           }}
           error={errors.phoneNumber}
@@ -177,7 +179,7 @@ export default function SignUpScreen() {
               ]}
             >
               {acceptedTerms ? (
-                <Text style={screenStyles.checkmark}>✓</Text>
+                <Lucide name="check" size={13} color={palette.white} />
               ) : null}
             </View>
             <Text style={screenStyles.termsText}>
@@ -205,6 +207,13 @@ export default function SignUpScreen() {
       </View>
     </AuthLayout>
   );
+}
+
+function sanitizeMalaysianPhone(value: string) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("60")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return digits;
 }
 
 const screenStyles = StyleSheet.create({
@@ -252,12 +261,6 @@ const screenStyles = StyleSheet.create({
   checkboxChecked: {
     backgroundColor: palette.green,
     borderColor: palette.green,
-  },
-  checkmark: {
-    color: palette.white,
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: "700",
   },
   termsText: {
     flex: 1,
