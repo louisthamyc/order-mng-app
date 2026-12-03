@@ -50,7 +50,7 @@ export const ordersApi = {
     order: CreateOrderInput,
     api: AxiosInstance = apiClient,
   ): Promise<unknown> {
-    const response = await api.post("/create-orders", order);
+    const response = await api.post("/orders", order);
     return response.data;
   },
 };
