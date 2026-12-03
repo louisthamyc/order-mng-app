@@ -5,7 +5,7 @@ import type { AxiosInstance } from "axios";
 export type Order = {
   order_id: string;
   created_at: string;
-  completed_at: string;
+  completed_at: string | null;
   client_name: string;
   client_address: string;
   client_phone: string;
@@ -13,15 +13,14 @@ export type Order = {
   assignee_id: string;
   status: string;
   order_number: string;
-  assign_at: string;
+  assign_at: string | null;
   priority: string;
-  total_amount: string;
+  total_amount: number;
   currency: string;
   notes: string;
   updated_at: string;
 };
-type OrderRequest = { id: string; status: string };
-type OrderResponse = { orders: Order[] };
+export type OrderResponse = Order[] | { orders: Order[] };
 export type CreateOrderInput = Pick<
   Order,
   | "assignor_id"
@@ -39,11 +38,11 @@ export type CreateOrderInput = Pick<
 
 export const ordersApi = {
   async list(
-    req: OrderRequest,
     api: AxiosInstance = apiClient,
-  ): Promise<OrderResponse> {
-    const response = await api.post("/orders", req);
-    return response.data;
+    signal?: AbortSignal,
+  ): Promise<Order[]> {
+    const response = await api.get<OrderResponse>("/orders", { signal });
+    return Array.isArray(response.data) ? response.data : response.data.orders;
   },
 
   async create(
@@ -55,10 +54,10 @@ export const ordersApi = {
   },
 };
 
-export function useOrders(req: OrderRequest) {
-  return useApiQuery<unknown, readonly ["orders", "list", OrderRequest]>({
-    queryKey: ["orders", "list", req] as const,
-    queryFn: ({ api }) => ordersApi.list(req, api),
+export function useOrders() {
+  return useApiQuery<Order[], readonly ["orders", "list"]>({
+    queryKey: ["orders", "list"] as const,
+    queryFn: ({ api, signal }) => ordersApi.list(api, signal),
   });
 }
 

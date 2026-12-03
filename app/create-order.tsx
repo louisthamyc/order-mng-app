@@ -80,7 +80,7 @@ export default function CreateOrderScreen() {
       status: "Processing",
       order_number: orderNumber.trim(),
       priority,
-      total_amount: parsedAmount.toFixed(2),
+      total_amount: parsedAmount,
       currency: currency.trim().toUpperCase(),
       notes: notes.trim(),
     };
@@ -146,7 +146,9 @@ export default function CreateOrderScreen() {
               <TextInput
                 accessibilityLabel="Client phone number"
                 value={clientPhone}
-                onChangeText={(value) => setClientPhone(sanitizeClientPhone(value))}
+                onChangeText={(value) =>
+                  setClientPhone(sanitizeClientPhone(value))
+                }
                 placeholder="Enter phone number"
                 placeholderTextColor={palette.placeholderMuted}
                 keyboardType="phone-pad"
