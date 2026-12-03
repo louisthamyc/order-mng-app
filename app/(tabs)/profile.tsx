@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useCallback } from "react";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { Lucide } from "@react-native-vector-icons/lucide";
 import { Card, Header, Pill, Screen } from "../../components/ui";
 import palette from "../../utils/colors";
@@ -15,20 +14,18 @@ const menuItems = [
     label: "Notifications",
     hint: "Manage order updates",
   },
-  { icon: "credit-card", label: "Payments & payouts", hint: "Bank account and history" },
+  {
+    icon: "credit-card",
+    label: "Payments & payouts",
+    hint: "Bank account and history",
+  },
   { icon: "life-buoy", label: "Help & support", hint: "We’re here to help" },
 ] as const;
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { signOut, userId } = useAuth();
-  const { data: profile, error, isError, isLoading, refetch } = useProfile(userId);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (userId) void refetch();
-    }, [refetch, userId]),
-  );
+  const { data: profile, error, isError, isLoading } = useProfile(userId);
 
   const name =
     profile?.name ?? (isLoading ? "Loading profile…" : "Profile unavailable");
@@ -64,10 +61,7 @@ export default function ProfileScreen() {
         <Text style={screenStyles.profileName}>{name}</Text>
         {isError ? (
           <Text style={screenStyles.profileEmail}>
-            {getApiErrorMessage(
-              error,
-              "Could not load profile.",
-            )}
+            {getApiErrorMessage(error, "Could not load profile.")}
           </Text>
         ) : (
           <Text style={screenStyles.profileEmail}>
@@ -99,7 +93,11 @@ export default function ProfileScreen() {
                 <Text style={screenStyles.menuLabel}>{item.label}</Text>
                 <Text style={screenStyles.menuHint}>{item.hint}</Text>
               </View>
-              <Lucide name="chevron-right" size={18} color={palette.placeholder} />
+              <Lucide
+                name="chevron-right"
+                size={18}
+                color={palette.placeholder}
+              />
             </Pressable>
           ))}
         </Card>
