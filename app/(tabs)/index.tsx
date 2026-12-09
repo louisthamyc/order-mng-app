@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Lucide } from "@react-native-vector-icons/lucide";
 import {
@@ -8,19 +9,14 @@ import {
   Screen,
   SectionHeading,
 } from "../../components/ui";
+import { OrderCard, formatOrderAmount } from "../../components/order-card";
+import { useOrders } from "../../services/orders";
+import { summarizeOrders } from "../../utils/order-summary";
 import palette from "../../utils/colors";
-type OrderTone = "orange" | "blue" | "green";
+type OrderTone = "blue" | "green";
 
-const metrics = [
-  {
-    label: "Total orders",
-    value: "0",
-  },
-  {
-    label: "Revenue today",
-    value: "RM 0.00",
-  },
-];
+const plural = (count: number, word: string) =>
+  `${count} ${count === 1 ? word : `${word}s`}`;
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -32,6 +28,48 @@ export default function DashboardScreen() {
   })
     .format(today)
     .toUpperCase();
+
+  const { data, error, isError, isPending, refetch } = useOrders();
+  const orders = useMemo(() => (Array.isArray(data) ? data : []), [data]);
+  const summary = useMemo(() => summarizeOrders(orders), [orders]);
+  const hasData = !isPending && !isError;
+  const placeholder = isPending ? "…" : "–";
+
+  const metrics = [
+    {
+      label: "Total orders",
+      value: hasData ? String(summary.totalOrders) : placeholder,
+      hint: hasData
+        ? `${plural(summary.ordersToday, "order")} today`
+        : "No order data available",
+    },
+    {
+      label: "Revenue today",
+      value: hasData
+        ? formatOrderAmount(summary.revenueToday, summary.revenueCurrency)
+        : placeholder,
+      hint: hasData
+        ? summary.ordersToday > 0
+          ? `From ${plural(summary.ordersToday, "order")}`
+          : "No orders today yet"
+        : "No order data available",
+    },
+  ];
+
+  const attentionCount = summary.attentionOrders.length;
+  const attentionParts = [
+    summary.pendingCount > 0 && `${summary.pendingCount} pending`,
+    summary.highPriorityCount > 0 &&
+      `${summary.highPriorityCount} high priority`,
+    summary.unassignedCount > 0 && `${summary.unassignedCount} unassigned`,
+  ].filter(Boolean);
+  const attentionCopy = isPending
+    ? "Checking your orders…"
+    : isError
+      ? "Couldn’t load orders right now."
+      : attentionCount === 0
+        ? "No orders currently need attention."
+        : `${attentionParts.join(" · ")}.`;
 
   return (
     <Screen>
@@ -48,9 +86,15 @@ export default function DashboardScreen() {
         {metrics.map((metric) => (
           <Card key={metric.label} style={screenStyles.metricCard}>
             <Text style={screenStyles.metricLabel}>{metric.label}</Text>
-            <Text style={screenStyles.metricValue}>{metric.value}</Text>
+            <Text
+              style={screenStyles.metricValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {metric.value}
+            </Text>
             <View style={screenStyles.metricFooter}>
-              <Text style={screenStyles.metricHint}>No order data available</Text>
+              <Text style={screenStyles.metricHint}>{metric.hint}</Text>
             </View>
           </Card>
         ))}
@@ -59,12 +103,12 @@ export default function DashboardScreen() {
         <View style={screenStyles.fulfillmentTop}>
           <View>
             <Text style={screenStyles.fulfillmentLabel}>Needs attention</Text>
-            <Text style={screenStyles.fulfillmentValue}>0 orders</Text>
+            <Text style={screenStyles.fulfillmentValue}>
+              {hasData ? plural(attentionCount, "order") : `${placeholder} orders`}
+            </Text>
           </View>
         </View>
-        <Text style={screenStyles.fulfillmentCopy}>
-          No orders currently need attention.
-        </Text>
+        <Text style={screenStyles.fulfillmentCopy}>{attentionCopy}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push("/orders")}
@@ -79,16 +123,53 @@ export default function DashboardScreen() {
           action="View all"
           onAction={() => router.push("/orders")}
         />
-        <Card style={screenStyles.emptyOrdersCard}>
-          <Text style={screenStyles.emptyOrdersText}>No orders available yet.</Text>
-        </Card>
+        {isPending ? (
+          <Card style={screenStyles.emptyOrdersCard}>
+            <ActivityIndicator color={palette.green} />
+          </Card>
+        ) : isError ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading orders"
+            onPress={() => void refetch()}
+          >
+            <Card style={screenStyles.emptyOrdersCard}>
+              <Text style={screenStyles.emptyOrdersText}>
+                {error instanceof Error
+                  ? error.message
+                  : "Couldn’t load orders."}
+              </Text>
+              <Text style={screenStyles.retryText}>Tap to try again</Text>
+            </Card>
+          </Pressable>
+        ) : summary.recentOrders.length === 0 ? (
+          <Card style={screenStyles.emptyOrdersCard}>
+            <Text style={screenStyles.emptyOrdersText}>
+              No orders available yet.
+            </Text>
+          </Card>
+        ) : (
+          <View style={screenStyles.orderList}>
+            {summary.recentOrders.map((order) => (
+              <OrderCard key={order.order_id} order={order} />
+            ))}
+          </View>
+        )}
       </View>
       <View>
         <SectionHeading title="Today at a glance" />
         <Card style={screenStyles.glanceCard}>
-          <Glance label="Awaiting payment" value="0" tone="orange" />
-          <Glance label="Ready to ship" value="0" tone="blue" />
-          <Glance label="Completed" value="0" tone="green" last />
+          <Glance
+            label="Ready to ship"
+            value={hasData ? String(summary.readyToShip) : placeholder}
+            tone="blue"
+          />
+          <Glance
+            label="Completed"
+            value={hasData ? String(summary.completedToday) : placeholder}
+            tone="green"
+            last
+          />
         </Card>
       </View>
     </Screen>
@@ -183,6 +264,14 @@ const screenStyles = StyleSheet.create({
   },
   emptyOrdersCard: { paddingVertical: 21 },
   emptyOrdersText: { color: palette.muted, fontSize: 12, textAlign: "center" },
+  retryText: {
+    color: palette.green,
+    fontSize: 12,
+    fontWeight: "700",
+    textAlign: "center",
+    marginTop: 8,
+  },
+  orderList: { gap: 11 },
   glanceCard: { paddingVertical: 0 },
   glanceRow: {
     minHeight: 52,
