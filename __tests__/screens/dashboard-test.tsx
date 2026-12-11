@@ -77,8 +77,14 @@ describe("DashboardScreen", () => {
       jest.spyOn(ordersApi, "list").mockResolvedValue([]);
     });
 
-    it("goes to Orders from Review orders", async () => {
+    // Wait for the orders query to settle so no update lands after the test.
+    async function renderLoaded() {
       await renderWithProviders(<DashboardScreen />);
+      await screen.findByText("No orders available yet.");
+    }
+
+    it("goes to Orders from Review orders", async () => {
+      await renderLoaded();
 
       await fireEvent.press(screen.getByRole("button", { name: "Review orders" }));
 
@@ -86,7 +92,7 @@ describe("DashboardScreen", () => {
     });
 
     it("goes to Orders from View all", async () => {
-      await renderWithProviders(<DashboardScreen />);
+      await renderLoaded();
 
       await fireEvent.press(screen.getByRole("button", { name: "View all" }));
 

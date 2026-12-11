@@ -1,4 +1,11 @@
+import { notifyManager } from "@tanstack/react-query";
+
 // Global mocks shared by every test file.
+
+// React Query pushes state to components on a setTimeout(0) by default, which
+// can land after RNTL's act() has finished and log "not wrapped in act(...)".
+// A microtask runs before act() returns, so updates stay inside it.
+notifyManager.setScheduler(queueMicrotask);
 
 // Expo Router: every screen gets the same router object, so tests can import
 // `router` from "expo-router" and assert on push / replace / back calls.

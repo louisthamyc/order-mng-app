@@ -141,7 +141,11 @@ describe("OrdersScreen", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Refresh orders" }));
 
       await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-      expect(await screen.findByText("Aisha Rahman")).toBeOnTheScreen();
+      // The list is replaced by a loading card while refetching; wait for it back.
+      await waitFor(() =>
+        expect(screen.queryByText("Loading orders…")).toBeNull(),
+      );
+      expect(screen.getByText("Aisha Rahman")).toBeOnTheScreen();
     });
 
     it("opens the create-order screen from the floating button", async () => {
