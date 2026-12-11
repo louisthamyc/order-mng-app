@@ -100,7 +100,7 @@ export default function SignInScreen() {
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="done"
-          onSubmitEditing={handleSubmit}
+          onSubmitEditing={() => void handleSubmit()}
         />
 
         <View style={screenStyles.optionsRow}>
@@ -120,7 +120,7 @@ export default function SignInScreen() {
 
         <PrimaryButton
           label="Sign in"
-          onPress={handleSubmit}
+          onPress={() => void handleSubmit()}
           loading={isLoading}
         />
       </View>

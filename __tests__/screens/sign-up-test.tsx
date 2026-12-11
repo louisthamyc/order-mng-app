@@ -115,17 +115,14 @@ describe("SignUpScreen", () => {
       await renderWithProviders(<SignUpScreen />);
 
       await fillValidForm();
-      // onPress returns the submit promise and fireEvent waits for it, so
-      // start the press without awaiting until the request is resolved.
-      const pressing = submit();
+      await submit();
 
       expect(
         await screen.findByRole("button", { name: "Creating Account" }),
       ).toBeDisabled();
 
       request.resolve({});
-      await pressing;
-      expect(router.replace).toHaveBeenCalledWith("/");
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
     });
 
     it("shows the API's error message and stays on the screen", async () => {

@@ -159,7 +159,7 @@ export default function SignUpScreen() {
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="done"
-          onSubmitEditing={handleSubmit}
+          onSubmitEditing={() => void handleSubmit()}
         />
 
         <View>
@@ -201,7 +201,7 @@ export default function SignUpScreen() {
         ) : null}
         <PrimaryButton
           label="Create account"
-          onPress={handleSubmit}
+          onPress={() => void handleSubmit()}
           loading={signup.isPending}
           loadingLabel="Creating Account"
         />
