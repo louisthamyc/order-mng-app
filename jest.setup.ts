@@ -1,4 +1,5 @@
 import { notifyManager } from "@tanstack/react-query";
+import { clearTestQueryClients } from "./test-utils/render";
 
 // Global mocks shared by every test file.
 
@@ -38,6 +39,7 @@ jest.mock("react-native-safe-area-context", () =>
 );
 
 afterEach(() => {
+  clearTestQueryClients();
   // Undo jest.spyOn() on API methods, and reset call history on module mocks.
   jest.restoreAllMocks();
   jest.clearAllMocks();

@@ -2,14 +2,29 @@ import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react-native";
 
-/** A fresh QueryClient per test: no retries, no shared cache between tests. */
+const activeClients = new Set<QueryClient>();
+
+/**
+ * A fresh QueryClient per test: no retries, no shared cache between tests.
+ * `gcTime: Infinity` stops React Query scheduling its garbage-collection
+ * timers (5 minutes by default for queries *and* mutations). Those timers
+ * otherwise keep the Jest worker alive after the tests finish.
+ */
 export function createTestQueryClient() {
-  return new QueryClient({
+  const client = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity, staleTime: 0 },
-      mutations: { retry: false },
+      mutations: { retry: false, gcTime: Infinity },
     },
   });
+  activeClients.add(client);
+  return client;
+}
+
+/** Empties every QueryClient made by this file. Called after each test. */
+export function clearTestQueryClients() {
+  for (const client of activeClients) client.clear();
+  activeClients.clear();
 }
 
 /** Renders a component inside the providers screens expect (React Query). */
