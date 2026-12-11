@@ -87,6 +87,22 @@ describe("SignInScreen", () => {
       );
     });
 
+    it("trims surrounding whitespace from the email before sending it", async () => {
+      const signin = jest
+        .spyOn(authApi, "signin")
+        .mockResolvedValue(signinResponse);
+      await renderWithProviders(<SignInScreen />);
+
+      await fillForm("  worker@store.com ", "secret");
+      await submit();
+
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/(tabs)"));
+      expect(signin).toHaveBeenCalledWith(
+        { email: "worker@store.com", password: "secret" },
+        expect.anything(),
+      );
+    });
+
     it("shows a loading button while the request is in flight", async () => {
       const request = deferred<typeof signinResponse>();
       jest.spyOn(authApi, "signin").mockReturnValue(request.promise);

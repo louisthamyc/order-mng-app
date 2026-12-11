@@ -46,3 +46,6 @@ yarn-error.*
 
 # Jest coverage
 coverage/
+
+# Ignore all dated drift report markdown files anywhere in the repo
+*_DRIFT_REPORT.md

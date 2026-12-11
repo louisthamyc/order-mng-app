@@ -1,0 +1,30 @@
+# (tabs) route group
+
+## Overview
+Expo Router bottom-tab navigator for signed-in users. It is mounted by the root layout inside `Stack.Protected guard={isSignedIn}`. It has four tabs: Dashboard (`index`), Orders, Order stats (`statistics`) and Profile. Server data comes only from React Query hooks in [../../services/README.md](../../services/README.md); shared UI comes from [../../components/README.md](../../components/README.md).
+
+## Interface
+- `[_layout.tsx:TabLayout]` (default export): `Tabs` with `headerShown: false`, `tabBarHideOnKeyboard: true`, and a tab bar height of `64 + insets.bottom` (`useSafeAreaInsets`). Screens in order: `index` ("Dashboard"), `orders` ("Orders"), `statistics` ("Order stats", accessibility label "Order statistics"), `profile` ("Profile"). Icons are PNGs from `assets/navigation/*.png`, tinted through the module-private `TabIcon`.
+- `[index.tsx:DashboardScreen]` (default export, route `/`): reads `useOrders()` and derives figures with `summarizeOrders(orders)` (`utils/order-summary`): total orders, today's orders and revenue (`formatOrderAmount`), a "Needs attention" count (pending, high priority, unassigned), recent orders as `OrderCard`s, and "Today at a glance" (ready to ship, completed today). "Review orders" and "View all" call `router.push("/orders")`. In the error state, tapping the card ("Retry loading orders") calls `refetch()`.
+- `[orders.tsx:OrdersScreen]` (default export, route `/orders`): reads `useOrders()`. Status filter chips come from `[orders.tsx:filters]` = `"All" | "Pending" | "Processing" | "Shipped" | "Delivered"`. A search box ("Search orders") matches `order_id`, `client_name` and `client_phone`. It has a "Refresh orders" button (`refetch()`), loading, error-with-retry and empty states, and a floating "Create order" button that calls `router.push("/create-order")`.
+- `[profile.tsx:ProfileScreen]` (default export, route `/profile`): reads `useProfile(userId)` (`services/auth`) with `userId` from `useAuth()`. Shows the name and initials, a static `menuItems` list (no handlers), and "Sign out", which calls `signOut()` and then `router.replace("/")`.
+- `[statistics.tsx:StatisticsScreen]` (default export, route `/statistics`): static placeholder. It fetches no data and shows zero values ("RM 0.00", "No order data available"). The "This week" period button has no handler.
+
+## Invariants
+- Dashboard and Orders read `data` only when `Array.isArray(data)` is true and otherwise use `[]` (`[index.tsx:DashboardScreen]`, `[orders.tsx:OrdersScreen]`).
+- Dashboard shows `"…"` while pending and `"–"` on error instead of numbers (`[index.tsx:placeholder]`, `hasData = !isPending && !isError`).
+- Orders shows the loading state when either `isPending` or `isFetching` is true, so the list is hidden during a manual refresh (`[orders.tsx:OrdersScreen]`).
+- Status filtering compares case-insensitively (`toLocaleLowerCase`). An order with a missing status matches only "All". Search uses the trimmed, lower-cased query (`[orders.tsx:visibleOrders]`).
+- `OrderCard` items are keyed by `order.order_id` and are not pressable. There is no order-details route.
+- Colours come from `palette` (`utils/colors`).
+- Note: `[profile.tsx:ProfileScreen]` passes an `async` arrow directly to the Sign out `onPress`. This differs from the project convention of `() => void handler()`.
+
+## Side Effects
+- Network: `GET /orders` through `useOrders()` (Dashboard and Orders share the same query), and `POST /auth/profile` through `useProfile(userId)` (Profile).
+- Auth state: `[profile.tsx:signOut]` clears the stored session through `utils/auth-context` (see [../../utils/README.md](../../utils/README.md)).
+- Navigation: `router.push("/orders")`, `router.push("/create-order")`, `router.replace("/")`.
+- Statistics has no side effects.
+
+## Verification
+- Run: `npm test` (screen tests: `__tests__/screens/dashboard-test.tsx`, `orders-test.tsx`, `profile-test.tsx`, `statistics-test.tsx`; Jest excludes `/app/` from test discovery)
+- Also: `npx expo lint`, `npx tsc --noEmit`

@@ -36,7 +36,7 @@ export default function SignInScreen() {
       let response: Awaited<ReturnType<typeof signin.mutateAsync>>;
 
       try {
-        response = await signin.mutateAsync({ email, password });
+        response = await signin.mutateAsync({ email: email.trim(), password });
       } catch {
         // The mutation exposes the API error for rendering below.
         return;

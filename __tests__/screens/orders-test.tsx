@@ -100,6 +100,23 @@ describe("OrdersScreen", () => {
       expect(screen.getByText("1 shown")).toBeOnTheScreen();
     });
 
+    it("does not crash when filtering an order with no status", async () => {
+      const noStatus = makeOrder({
+        order_id: "ORD-D",
+        client_name: "Nur Aziz",
+        status: null as unknown as string,
+      });
+      mockList([...orders, noStatus]);
+      await renderWithProviders(<OrdersScreen />);
+      await screen.findByText("Nur Aziz");
+
+      await fireEvent.press(screen.getByRole("button", { name: "Pending" }));
+
+      expect(screen.getByText("Aisha Rahman")).toBeOnTheScreen();
+      expect(screen.queryByText("Nur Aziz")).toBeNull();
+      expect(screen.getByText("1 shown")).toBeOnTheScreen();
+    });
+
     it("searches by client name, order ID or phone", async () => {
       mockList(orders);
       await renderWithProviders(<OrdersScreen />);
