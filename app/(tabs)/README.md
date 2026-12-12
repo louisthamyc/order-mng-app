@@ -5,14 +5,19 @@ Expo Router bottom-tab navigator for signed-in users. It is mounted by the root 
 
 ## Interface
 - `[_layout.tsx:TabLayout]` (default export): `Tabs` with `headerShown: false`, `tabBarHideOnKeyboard: true`, and a tab bar height of `64 + insets.bottom` (`useSafeAreaInsets`). Screens in order: `index` ("Dashboard"), `orders` ("Orders"), `statistics` ("Order stats", accessibility label "Order statistics"), `profile` ("Profile"). Icons are PNGs from `assets/navigation/*.png`, tinted through the module-private `TabIcon`.
-- `[index.tsx:DashboardScreen]` (default export, route `/`): reads `useOrders()` and derives figures with `summarizeOrders(orders)` (`utils/order-summary`): total orders, today's orders and revenue (`formatOrderAmount`), a "Needs attention" count (pending, high priority, unassigned), recent orders as `OrderCard`s, and "Today at a glance" (ready to ship, completed today). "Review orders" and "View all" call `router.push("/orders")`. In the error state, tapping the card ("Retry loading orders") calls `refetch()`.
+- `[index.tsx:DashboardScreen]` (default export, route `/`): reads `useOrders()` and derives figures with `summarizeOrders(orders, dayStartFromKey(todayKey))` (`utils/order-summary`), memoised on `[orders, todayKey]` where `todayKey = currentDayKey()`: total orders, today's orders, and "Revenue today" (`formatOrderAmount(revenueToday, "MYR")`). Revenue leaves out cancelled and non-MYR orders, and its hint "From N orders" counts `revenueOrdersToday`; a "Needs attention" count (pending, high priority, unassigned), recent orders as `OrderCard`s, and "Today at a glance" (ready to ship, completed today). "Review orders" and "View all" call `router.push("/orders")`. In the error state, tapping the card ("Retry loading orders") calls `refetch()`.
 - `[orders.tsx:OrdersScreen]` (default export, route `/orders`): reads `useOrders()`. Status filter chips come from `[orders.tsx:filters]` = `"All" | "Pending" | "Processing" | "Shipped" | "Delivered"`. A search box ("Search orders") matches `order_id`, `client_name` and `client_phone`. It has a "Refresh orders" button (`refetch()`), loading, error-with-retry and empty states, and a floating "Create order" button that calls `router.push("/create-order")`.
 - `[profile.tsx:ProfileScreen]` (default export, route `/profile`): reads `useProfile(userId)` (`services/auth`) with `userId` from `useAuth()`. Shows the name and initials, a static `menuItems` list (no handlers), and "Sign out", which calls `signOut()` and then `router.replace("/")`.
-- `[statistics.tsx:StatisticsScreen]` (default export, route `/statistics`): static placeholder. It fetches no data and shows zero values ("RM 0.00", "No order data available"). The "This week" period button has no handler.
+- `[statistics.tsx:StatisticsScreen]` (default export, route `/statistics`): figures for the last 7 local calendar days. It reads `useOrders()`, and `summarizeLast7Days(orders, dayStartFromKey(todayKey))` (`utils/order-stats`), memoised on `[orders, todayKey]`, gives MYR revenue, per-day revenue for `DailyRevenueBars` (`components/daily-revenue-bars`), orders placed and a status breakdown. The header shows plain text "Last 7 days". States, first match wins:
+  - **Pending:** revenue and "Orders placed" show `"…"`; the chart and breakdown show spinners; no bars.
+  - **Error:** revenue, "Orders placed" and the breakdown show `"–"`; the chart area is a button ("Retry loading orders") showing the error message and "Tap to try again", which calls `refetch()`.
+  - **Empty week** (`ordersPlaced === 0`): RM 0.00 with a "No data" badge and "No order data available yet."; chart placeholder "Order trends will appear here."; "Orders placed" 0; breakdown empty message.
+  - **Data:** revenue total, 7 bars (today green, on the right), "Orders placed", and one breakdown row per status (count desc, then label).
 
 ## Invariants
-- Dashboard and Orders read `data` only when `Array.isArray(data)` is true and otherwise use `[]` (`[index.tsx:DashboardScreen]`, `[orders.tsx:OrdersScreen]`).
-- Dashboard shows `"…"` while pending and `"–"` on error instead of numbers (`[index.tsx:placeholder]`, `hasData = !isPending && !isError`).
+- Dashboard, Orders and Statistics read `data` only when `Array.isArray(data)` is true and otherwise use `[]` (`[index.tsx:DashboardScreen]`, `[orders.tsx:OrdersScreen]`, `[statistics.tsx:StatisticsScreen]`).
+- Dashboard and Statistics show `"…"` while pending and `"–"` on error instead of numbers (`placeholder`, `hasData = !isPending && !isError`). Neither shows old figures next to an error.
+- Dashboard and Statistics read the clock only through `currentDayKey()` and pass local midnight of that day as `now`, so both recompute "today" on their first render after midnight and agree on today's revenue.
 - Orders shows the loading state when either `isPending` or `isFetching` is true, so the list is hidden during a manual refresh (`[orders.tsx:OrdersScreen]`).
 - Status filtering compares case-insensitively (`toLocaleLowerCase`). An order with a missing status matches only "All". Search uses the trimmed, lower-cased query (`[orders.tsx:visibleOrders]`).
 - `OrderCard` items are keyed by `order.order_id` and are not pressable. There is no order-details route.
@@ -20,10 +25,10 @@ Expo Router bottom-tab navigator for signed-in users. It is mounted by the root 
 - Note: `[profile.tsx:ProfileScreen]` passes an `async` arrow directly to the Sign out `onPress`. This differs from the project convention of `() => void handler()`.
 
 ## Side Effects
-- Network: `GET /orders` through `useOrders()` (Dashboard and Orders share the same query), and `POST /auth/profile` through `useProfile(userId)` (Profile).
+- Network: `GET /orders` through `useOrders()` (Dashboard, Orders and Statistics share the same query), and `POST /auth/profile` through `useProfile(userId)` (Profile).
 - Auth state: `[profile.tsx:signOut]` clears the stored session through `utils/auth-context` (see [../../utils/README.md](../../utils/README.md)).
 - Navigation: `router.push("/orders")`, `router.push("/create-order")`, `router.replace("/")`.
-- Statistics has no side effects.
+- Statistics triggers `GET /orders` through `useOrders` when the cache is stale.
 
 ## Verification
 - Run: `npm test` (screen tests: `__tests__/screens/dashboard-test.tsx`, `orders-test.tsx`, `profile-test.tsx`, `statistics-test.tsx`; Jest excludes `/app/` from test discovery)

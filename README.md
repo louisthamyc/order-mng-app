@@ -10,7 +10,7 @@ The app is an Expo Router client for a REST API. It has two layers, and data flo
 app/ (routes, screens)
   ├─> components/   presentational UI (props only, no I/O)
   ├─> services/     React Query hooks + endpoint objects ──> services/api/ (Axios client, QueryClient)
-  └─> utils/        auth session context (SecureStore), palette, order summary
+  └─> utils/        auth session context (SecureStore), palette, order rules, dashboard summary, 7-day stats
 ```
 
 - `app/_layout.tsx` wraps the app in `QueryClientProvider` and `AuthProvider`. It gates routes with `Stack.Protected` on `isSignedIn`. When signed in, users see `(tabs)` and `create-order`. When signed out, they see `(auth)`.
@@ -25,7 +25,7 @@ app/ (routes, screens)
 | Sign up      | `/sign-up` (signed out)  | Creates a user account with a selected role (admin or worker)       |
 | Dashboard    | `/(tabs)` (signed in)    | Order totals, today's revenue, orders needing attention, recent orders |
 | Orders       | `/(tabs)/orders`         | Order list with status filter, search and refresh                   |
-| Order stats  | `/(tabs)/statistics`     | Static placeholder, fetches no data                                 |
+| Order stats  | `/(tabs)/statistics`     | Last 7 days: MYR revenue with daily bars, orders placed and status breakdown, computed from the cached order list |
 | Profile      | `/(tabs)/profile`        | Loads the signed-in profile; sign out                               |
 | Create order | `/create-order`          | Order form; on success returns to the Orders tab                    |
 
@@ -34,12 +34,12 @@ app/ (routes, screens)
 - app: [./app/README.md](./app/README.md) - Expo Router root layout, auth gating, and the create-order screen.
   - (auth): [./app/(auth)/README.md](./app/(auth)/README.md) - Sign-in and sign-up screens, shown when signed out.
   - (tabs): [./app/(tabs)/README.md](./app/(tabs)/README.md) - Signed-in tab navigator: Dashboard, Orders, Order stats, Profile.
-- components: [./components/README.md](./components/README.md) - Shared presentational components (`Screen`, `Header`, `Card`, `Pill`, `PrimaryButton`, `AuthLayout`, `AuthField`, `OrderCard`).
+- components: [./components/README.md](./components/README.md) - Shared presentational components (`Screen`, `Header`, `Card`, `Pill`, `PrimaryButton`, `AuthLayout`, `AuthField`, `OrderCard`, `DailyRevenueBars`).
 - services: [./services/README.md](./services/README.md) - `authApi` and `ordersApi` endpoint objects, `Order` types, and React Query hooks (`useSignin`, `useSignup`, `useProfile`, `useOrders`, `useCreateOrder`).
   - api: [./services/api/README.md](./services/api/README.md) - Axios `apiClient` with a token provider, the app `queryClient`, the `useApiQuery`/`useApiMutation` wrappers, and `getApiErrorMessage`.
-- utils: [./utils/README.md](./utils/README.md) - `AuthProvider`/`useAuth`, the SecureStore token store, the `palette` colours, and `summarizeOrders`.
+- utils: [./utils/README.md](./utils/README.md) - `AuthProvider`/`useAuth`, the SecureStore token store, the `palette` colours, the shared order rules (`order-rules`), `summarizeOrders` and `summarizeLast7Days`.
 - test-utils: [./test-utils/README.md](./test-utils/README.md) - Jest helpers: `renderWithProviders`, `createTestQueryClient`, `deferred`, `makeOrder`, `mockAuth`, `makeApiError`.
-- `__tests__/` (component and screen suites) and `assets/` (icons, tab images) hold no contract.
+- `__tests__/` (component, screen and `utils/` unit suites) and `assets/` (icons, tab images) hold no contract.
 
 ## Local Interface & Invariants
 
@@ -141,7 +141,7 @@ components/          Shared UI and authentication components
 services/            API client and React Query services
 utils/               Authentication, secure storage, and theme utilities
 test-utils/          Shared Jest helpers
-__tests__/           Component and screen test suites
+__tests__/           Component, screen and utils test suites
 app.json             Expo app configuration
 package.json         Dependencies and npm scripts
 ```

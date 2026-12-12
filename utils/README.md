@@ -6,7 +6,9 @@ Code shared by the routes in `app/` and the components in `components/` that is 
 - authentication session state (`auth-context.tsx`), with token persistence in Expo SecureStore (`token-store.ts`)
 - an unused AsyncStorage helper for profile fields (`app-storage.ts`)
 - the app colour palette (`colors.ts`)
+- the pure order rules both order screens share: timestamp parsing, local day keys, the cancelled/MYR/revenue checks, sen amounts, status labels (`order-rules.ts`)
 - the pure function that builds the dashboard summary from orders (`order-summary.ts`)
+- the pure function that builds the Statistics tab's last-7-days figures (`order-stats.ts`)
 
 This directory has no subdirectories. Related contracts:
 
@@ -35,8 +37,22 @@ This directory has no subdirectories. Related contracts:
 - `colors.ts`: default export `palette` [colors.ts:palette], a flat object that maps colour names to hex strings. Use it for every colour in the UI. Don't hardcode colours.
 - `order-summary.ts` [order-summary.ts]
   - `summarizeOrders(orders: Order[], now = new Date(), recentLimit = 5): OrderSummary`
-  - the `OrderSummary` type, with these fields: `totalOrders`, `ordersToday`, `revenueToday`, `revenueCurrency`, `attentionOrders`, `pendingCount`, `highPriorityCount`, `unassignedCount`, `readyToShip`, `completedToday`, `recentOrders`.
+  - the `OrderSummary` type, with these fields: `totalOrders`, `ordersToday`, `revenueToday` (ringgit), `revenueOrdersToday`, `attentionOrders`, `pendingCount`, `highPriorityCount`, `unassignedCount`, `readyToShip`, `completedToday`, `recentOrders`.
   - The dashboard (`app/(tabs)/index.tsx`) uses it.
+- `order-rules.ts` [order-rules.ts] (pure, imports only the `Order` type)
+  - `CANCELLED_STATUSES: readonly string[]` = `["cancelled", "canceled"]`
+  - `normalize(value?: string | null): string`: trim and lowercase; `null`/`undefined` → `""`.
+  - `parseOrderTime(value?: string | null): number`: epoch ms or `NaN`. PostgreSQL text (`2026-12-03 08:25:27.137722+00`) and ISO forms (`T` or space, optional seconds and fraction, `Z`/`±HH`/`±HHMM`/`±HH:MM` or no zone) are rewritten to standard ISO before `Date.parse`; the fraction is cut or padded to ms, missing seconds become `:00`, no zone means local time. Anything else goes to `Date.parse` unchanged.
+  - `localDayKey(time: number): string`: local `"YYYY-MM-DD"`, or `""` for `NaN`.
+  - `currentDayKey(): string`: `localDayKey(Date.now())`. Screens call it on each render and memoise on the result.
+  - `dayStartFromKey(key: string): Date`: local midnight of a day key.
+  - `isCancelled(order)`, `isMyr(order)` (normalised currency `myr` or empty), `isRevenueOrder(order)` (not cancelled and MYR).
+  - `amountInSen(order): number`: `total_amount` in whole sen.
+  - `statusLabel(status?: string | null): string`: normalised status with its first letter capitalised, or `"Unknown"`.
+- `order-stats.ts` [order-stats.ts]
+  - `summarizeLast7Days(orders: Order[], now = new Date()): WeekStats`
+  - types `DayRevenue = { key, date, revenueSen, isToday }`, `StatusCount = { label, count }`, `WeekStats = { days, revenueSen, ordersPlaced, breakdown }`.
+  - The Statistics tab (`app/(tabs)/statistics.tsx`) uses it.
 
 ## Invariants
 - `useAuth()` throws `"useAuth must be used within AuthProvider."` if it is called outside the provider [auth-context.tsx:useAuth].
@@ -61,8 +77,16 @@ This directory has no subdirectories. Related contracts:
   - **Attention:** `attentionOrders` holds the open orders that are `pending`, have priority `high` or `urgent`, or have an empty `assignee_id`.
   - **Ready to ship:** `readyToShip` counts orders whose status is `processing`.
   - **Completed today:** `completedToday` counts closed orders that were not cancelled and whose `completed_at`, or `updated_at` if that is missing, falls on the same local day as `now`.
-  - **Revenue currency:** `revenueCurrency` is the currency of the first order created today. If there is none, it is the currency of the first order. If there are no orders, it is `"MYR"`.
-  - **Missing values:** a missing or invalid date is never "today". A non-numeric `total_amount` counts as 0.
+  - **Today:** an order is "today" when `localDayKey(parseOrderTime(created_at))` equals the day key of `now`.
+  - **Revenue:** revenue is MYR only (see `isRevenueOrder`). `revenueToday` is the sum of `amountInSen` over today's revenue orders, divided by 100; `revenueOrdersToday` counts them.
+  - **Missing values:** a missing or invalid date is never "today". A non-numeric `total_amount` counts as 0, negative amounts count as 0, and cancelled and non-MYR orders are excluded from revenue.
+- **Revenue rule** [order-rules.ts:isRevenueOrder]: a non-cancelled order whose currency is MYR or empty. Cancelled means a normalised status of `cancelled` or `canceled`. It covers every payment and fulfilment status; it is order value, not money received.
+- **Sen arithmetic** [order-rules.ts:amountInSen]: amounts are summed as whole sen to avoid float drift. Non-numeric and negative amounts count as 0; the product is cut to 6 decimals before rounding so `12.345` → 1235.
+- `summarizeLast7Days` is pure and does not mutate its input [order-stats.ts:summarizeLast7Days]:
+  - **Window:** local midnight 6 days before `now` up to, but not including, local midnight at the start of tomorrow. Days are built with `new Date(y, m, d - k)`, never by subtracting 24-hour steps. An order's day is its local calendar date; orders outside the window, in the future or with an unreadable `created_at` are skipped.
+  - **Days:** always 7, oldest first; only the last has `isToday`. `revenueSen` equals the sum of the days.
+  - **Orders placed:** every order in the window, cancelled and non-MYR included.
+  - **Breakdown:** cancelled spellings merge into "Cancelled"; empty statuses into "Unknown"; other statuses are labelled with `statusLabel`. Sorted by count descending, then label in code-unit order (locale-independent), so the result doesn't depend on row order.
 
 ## Side Effects
 - **SecureStore reads and writes:** `token-store.ts` calls `SecureStore.setItemAsync`, `getItemAsync` and `deleteItemAsync` [token-store.ts].
@@ -72,8 +96,9 @@ This directory has no subdirectories. Related contracts:
   - `signOut` calls `clearAccessToken()`, and so does a stored session that is rejected at startup. The provider then returns `null`.
   - Restoring a valid session at startup does not call `setAccessToken`. The client keeps the `getAccessToken` provider that `app/_layout.tsx` set.
 - **Expiry timer:** `AuthProvider` starts a `setTimeout` while signed in and clears it when the component unmounts or its dependencies change [auth-context.tsx:checkExpiration].
-- `colors.ts` and `order-summary.ts`: none.
+- `colors.ts`, `order-rules.ts`, `order-summary.ts` and `order-stats.ts`: none (`currentDayKey` reads the clock).
 
 ## Verification
+- Unit tests: `__tests__/utils/order-rules-test.ts`, `__tests__/utils/order-stats-test.ts`
 - Run: `npm test`
 - Also: `npx expo lint`, `npx tsc --noEmit`

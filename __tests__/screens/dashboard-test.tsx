@@ -72,6 +72,32 @@ describe("DashboardScreen", () => {
     });
   });
 
+  describe("revenue today", () => {
+    it("leaves cancelled orders out of revenue", async () => {
+      jest.spyOn(ordersApi, "list").mockResolvedValue([
+        makeOrder({ client_name: "Aisha Rahman", status: "Processing", total_amount: 50 }),
+        makeOrder({ status: "Processing", total_amount: 20 }),
+        makeOrder({ status: "Cancelled", total_amount: 30 }),
+      ]);
+      await renderWithProviders(<DashboardScreen />);
+
+      expect(await screen.findByText("Aisha Rahman")).toBeOnTheScreen();
+      expect(screen.getByText(formatOrderAmount(70, "MYR"))).toBeOnTheScreen();
+      expect(screen.getByText("From 2 orders")).toBeOnTheScreen();
+      expect(screen.getByText("3 orders today")).toBeOnTheScreen();
+    });
+
+    it("says From 0 orders when today's orders are all cancelled", async () => {
+      jest.spyOn(ordersApi, "list").mockResolvedValue([
+        makeOrder({ client_name: "Aisha Rahman", status: "Cancelled", total_amount: 30 }),
+      ]);
+      await renderWithProviders(<DashboardScreen />);
+
+      expect(await screen.findByText("Aisha Rahman")).toBeOnTheScreen();
+      expect(screen.getByText("From 0 orders")).toBeOnTheScreen();
+    });
+  });
+
   describe("navigation", () => {
     beforeEach(() => {
       jest.spyOn(ordersApi, "list").mockResolvedValue([]);
