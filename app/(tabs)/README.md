@@ -20,7 +20,7 @@ Expo Router bottom-tab navigator for signed-in users. It is mounted by the root 
 - Dashboard and Statistics read the clock only through `currentDayKey()` and pass local midnight of that day as `now`, so both recompute "today" on their first render after midnight and agree on today's revenue.
 - Orders shows the loading state when either `isPending` or `isFetching` is true, so the list is hidden during a manual refresh (`[orders.tsx:OrdersScreen]`).
 - Status filtering compares case-insensitively (`toLocaleLowerCase`). An order with a missing status matches only "All". Search uses the trimmed, lower-cased query (`[orders.tsx:visibleOrders]`).
-- `OrderCard` items are keyed by `order.order_id` and are not pressable. There is no order-details route.
+- `OrderCard` items are keyed by `order.order_id`. Pressing one calls `router.push({ pathname: "/order/[orderId]", params: { orderId } })` (the details screen in `app/order/`).
 - Colours come from `palette` (`utils/colors`).
 - Note: `[profile.tsx:ProfileScreen]` passes an `async` arrow directly to the Sign out `onPress`. This differs from the project convention of `() => void handler()`.
 

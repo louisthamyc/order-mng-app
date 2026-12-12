@@ -14,8 +14,10 @@ The server-data layer of the app. Each domain file exposes a plain `*Api` object
 - `orders.ts`
   - Exported types: `Order` (`order_id`, `created_at`, `completed_at | null`, `client_name`, `client_address`, `client_phone`, `assignor_id`, `assignee_id`, `status`, `assign_at | null`, `priority`, `total_amount: number`, `currency`, `notes`, `updated_at`), `OrderResponse = Order[] | { orders: Order[] }`, and `CreateOrderInput` (a `Pick` of `Order` without ids/timestamps). [orders.ts:Order, OrderResponse, CreateOrderInput]
   - `ordersApi.list(api = apiClient, signal?): Promise<Order[]>` - `GET /orders`. [orders.ts:ordersApi.list]
+  - `ordersApi.updateStatus({ orderId, status }, api = apiClient)` - **placeholder**: sends no request and resolves with its input until the API is ready. [orders.ts:ordersApi.updateStatus]
   - `ordersApi.create(order: CreateOrderInput, api = apiClient): Promise<unknown>` - `POST /orders`. [orders.ts:ordersApi.create]
   - `useOrders()` - query with key `["orders", "list"]`, forwards the abort `signal`. [orders.ts:useOrders]
+  - `useUpdateOrderStatus()` - mutation wrapping the placeholder `ordersApi.updateStatus`; no invalidation yet. [orders.ts:useUpdateOrderStatus]
   - `useCreateOrder()` - mutation wrapping `ordersApi.create`; invalidates `["orders"]` on success. [orders.ts:useCreateOrder]
 - Subdirectories
   - [`./api/README.md`](./api/README.md) - Axios client and token provider, `useApiQuery` / `useApiMutation`, app `QueryClient`, `getApiErrorMessage`.

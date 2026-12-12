@@ -37,7 +37,7 @@ These components only render UI. They take data and callbacks through props, and
 ### `order-card.tsx`
 
 - `[order-card.tsx:formatOrderAmount]` `formatOrderAmount(value: number, currency?: string): string`: formats with `Intl.NumberFormat(undefined, { style: "currency", currency: currency || "MYR" })`. If that throws, for example on an unsupported currency code, it returns `` `${currency || ""} ${amount.toFixed(2)}`.trim() ``. A falsy `value` is treated as 0.
-- `[order-card.tsx:OrderCard]` `OrderCard({ order }: { order: Order })`: a non-pressable `Card` row showing the client's initials, `client_name`, the formatted `created_at` date, a status `Pill` and the formatted `total_amount`. `Order` is imported as a type from `../services/orders`.
+- `[order-card.tsx:OrderCard]` `OrderCard({ order, onPress? }: { order: Order; onPress?: () => void })`: a `Card` row (wrapped in a `Pressable` with `accessibilityRole="button"` and label `Open order for <client>` only when `onPress` is given) showing the client's initials, `client_name`, the formatted `created_at` date, a status `Pill` and the formatted `total_amount`. `Order` is imported as a type from `../services/orders`.
 
 ### `daily-revenue-bars.tsx`
 
@@ -58,7 +58,7 @@ These components only render UI. They take data and callbacks through props, and
 - `[button.tsx:PrimaryButton]` `onPress` is typed `() => void`. Following the project convention, pass async handlers as `() => void handleSubmit()`, never the promise-returning function itself.
 - `[order-card.tsx:OrderCard]` status display comes from `statusLabel`: the status is trimmed and lowercased, then its first letter is upper-cased ("SHIPPED" → "Shipped"), and a missing or blank status becomes `"Unknown"`. The Pill tone is `delivered` -> `green`, `shipped` -> `blue`, `processing` / `pending` -> `orange`, anything else -> `neutral` (case-insensitive).
 - `[order-card.tsx:OrderCard]` fallbacks: no client name shows `"Customer"` and initials `"?"`. Initials are the first letters of up to two words, upper-cased. A missing or unparseable `created_at` shows `"Date unavailable"`.
-- `[order-card.tsx:OrderCard]` is not pressable, and there is no order-details route yet.
+- `[order-card.tsx:OrderCard]` is pressable only when `onPress` is passed. `[order-card.tsx:statusTone]` maps a status to a `Pill` tone and is shared with the order details screen.
 - `button.tsx` and `ui.tsx` both export a value named `styles`. Import them with aliases if a file needs both.
 
 ## Side Effects

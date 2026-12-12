@@ -165,6 +165,21 @@ describe("OrdersScreen", () => {
       expect(screen.getByText("Aisha Rahman")).toBeOnTheScreen();
     });
 
+    it("opens the order details when an order card is tapped", async () => {
+      mockList(orders);
+      await renderWithProviders(<OrdersScreen />);
+      await screen.findByText("Aisha Rahman");
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Open order for Aisha Rahman" }),
+      );
+
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: "/order/[orderId]",
+        params: { orderId: "ORD-A" },
+      });
+    });
+
     it("opens the create-order screen from the floating button", async () => {
       mockList([]);
       await renderWithProviders(<OrdersScreen />);

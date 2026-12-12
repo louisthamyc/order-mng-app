@@ -49,3 +49,6 @@ coverage/
 
 # Ignore all dated drift report markdown files anywhere in the repo
 *_DRIFT_REPORT.md
+concepts_brief.md
+design_draft.md
+/docs

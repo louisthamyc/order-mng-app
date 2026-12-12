@@ -62,7 +62,7 @@ services/
   api/query-client.ts   App QueryClient
   api/error-message.ts  Turns an API error into a user-facing message
   auth.ts               authApi (signin/signup/profile) and its hooks
-  orders.ts             ordersApi (list/create), Order types, useOrders / useCreateOrder
+  orders.ts             ordersApi (list/create/updateStatus placeholder), Order types, ORDER_STATUSES, useOrders / useCreateOrder / useUpdateOrderStatus
 utils/                  auth-context, token-store (SecureStore), app-storage, colors, order-summary, order-rules, order-stats
 __tests__/              components/, screens/ and utils/ test suites (*-test.ts / *-test.tsx)
 test-utils/             Shared test helpers (see Testing)
@@ -88,7 +88,8 @@ Screens get server data only through React Query hooks in `services/`. Don't cal
 - Use **Expo Router** for all navigation. Routes live in `app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Auth gating uses `Stack.Protected` in `app/_layout.tsx` with `isSignedIn` from `useAuth()`. Add new signed-in screens inside the signed-in guard.
-- There is no order-details route yet, and `OrderCard` is not pressable.
+- Order details live at `/order/[orderId]` (`app/order/[orderId].tsx`). `OrderCard` is pressable when given `onPress`. The details screen reads the order from the `useOrders()` cache.
+- Updating an order's status is a placeholder (no API yet): `ordersApi.updateStatus` sends nothing and the screen shows an inline notice. Both `admin` and `worker` can update.
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Coding conventions
@@ -121,7 +122,7 @@ Patterns:
 - Mock the API layer with `jest.spyOn(ordersApi | authApi, "method")`. Don't mock React Query.
 - Before ending a test, wait until the query has settled, for example with `findBy…` on the loaded or empty state, or by waiting for the spinner text to go away. Otherwise act() warnings leak.
 - For loading states, pass `deferred()` to the mock, press submit, assert the loading UI, then resolve the promise and wait for the result.
-- The suite currently has 106 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
+- The suite currently has 116 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
 
 ## Building with EAS
 
@@ -139,9 +140,10 @@ Docs: https://docs.expo.dev/eas/index.md
 
 Done:
 - Sign in and sign up, with token persistence in SecureStore and protected routing
+- Order details screen with a placeholder status update; pressable order cards
 - Dashboard, Orders list (with a refresh button), Statistics (last 7 days: revenue, daily bars, orders placed, status breakdown), Profile, and Create order
 - Jest + RNTL component and screen tests covering interactions, loading, empty and error states, form validation and navigation
 
 Not yet built:
-- Order details screen and pressable order cards
+- Real update-order-status API call (placeholder in place)
 - Editing or updating orders

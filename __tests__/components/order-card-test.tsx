@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { OrderCard, formatOrderAmount } from "../../components/order-card";
 import { makeOrder } from "../../test-utils/fixtures";
 
@@ -36,5 +36,25 @@ describe("OrderCard", () => {
 describe("formatOrderAmount", () => {
   it("falls back to a plain string for an unknown currency code", () => {
     expect(formatOrderAmount(5, "NOT-A-CODE")).toBe("NOT-A-CODE 5.00");
+  });
+});
+
+describe("OrderCard press", () => {
+  it("is not pressable without onPress", async () => {
+    await render(<OrderCard order={makeOrder()} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("calls onPress when tapped", async () => {
+    const onPress = jest.fn();
+    await render(
+      <OrderCard order={makeOrder({ client_name: "Aisha Rahman" })} onPress={onPress} />,
+    );
+
+    await fireEvent.press(
+      screen.getByRole("button", { name: "Open order for Aisha Rahman" }),
+    );
+
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
