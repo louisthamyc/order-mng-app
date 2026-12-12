@@ -1,13 +1,24 @@
 import type { Order } from "../services/orders";
+import {
+  CANCELLED_STATUSES,
+  amountInSen,
+  isCancelled,
+  isRevenueOrder,
+  localDayKey,
+  normalize,
+  parseOrderTime,
+} from "./order-rules";
 
-const CLOSED_STATUSES = ["delivered", "completed", "cancelled", "canceled"];
+const CLOSED_STATUSES = ["delivered", "completed", ...CANCELLED_STATUSES];
 const HIGH_PRIORITIES = ["high", "urgent"];
 
 export type OrderSummary = {
   totalOrders: number;
   ordersToday: number;
+  /** Ringgit total of today's non-cancelled MYR orders (see `isRevenueOrder`). */
   revenueToday: number;
-  revenueCurrency: string;
+  /** How many of today's orders count toward `revenueToday`. */
+  revenueOrdersToday: number;
   attentionOrders: Order[];
   pendingCount: number;
   highPriorityCount: number;
@@ -17,33 +28,17 @@ export type OrderSummary = {
   recentOrders: Order[];
 };
 
-const normalize = (value: string | null | undefined) =>
-  (value || "").trim().toLocaleLowerCase();
-
-function toTime(value: string | null | undefined) {
-  if (!value) return Number.NaN;
-  return new Date(value).getTime();
-}
-
-function isSameDay(value: string | null | undefined, day: Date) {
-  const time = toTime(value);
-  if (Number.isNaN(time)) return false;
-  const date = new Date(time);
-  return (
-    date.getFullYear() === day.getFullYear() &&
-    date.getMonth() === day.getMonth() &&
-    date.getDate() === day.getDate()
-  );
-}
-
 export function summarizeOrders(
   orders: Order[],
   now: Date = new Date(),
   recentLimit = 5,
 ): OrderSummary {
-  const todaysOrders = orders.filter((order) =>
-    isSameDay(order.created_at, now),
-  );
+  const todayKey = localDayKey(now.getTime());
+  const isToday = (value: string | null | undefined) =>
+    localDayKey(parseOrderTime(value)) === todayKey;
+
+  const todaysOrders = orders.filter((order) => isToday(order.created_at));
+  const revenueOrders = todaysOrders.filter(isRevenueOrder);
 
   const isOpen = (order: Order) =>
     !CLOSED_STATUSES.includes(normalize(order.status));
@@ -58,17 +53,18 @@ export function summarizeOrders(
   );
 
   const recentOrders = [...orders]
-    .sort((a, b) => (toTime(b.created_at) || 0) - (toTime(a.created_at) || 0))
+    .sort(
+      (a, b) =>
+        (parseOrderTime(b.created_at) || 0) - (parseOrderTime(a.created_at) || 0),
+    )
     .slice(0, recentLimit);
 
   return {
     totalOrders: orders.length,
     ordersToday: todaysOrders.length,
-    revenueToday: todaysOrders.reduce(
-      (sum, order) => sum + (Number(order.total_amount) || 0),
-      0,
-    ),
-    revenueCurrency: todaysOrders[0]?.currency || orders[0]?.currency || "MYR",
+    revenueToday:
+      revenueOrders.reduce((sum, order) => sum + amountInSen(order), 0) / 100,
+    revenueOrdersToday: revenueOrders.length,
     attentionOrders,
     pendingCount: openOrders.filter(isPending).length,
     highPriorityCount: openOrders.filter(isHighPriority).length,
@@ -79,8 +75,8 @@ export function summarizeOrders(
     completedToday: orders.filter(
       (order) =>
         !isOpen(order) &&
-        !["cancelled", "canceled"].includes(normalize(order.status)) &&
-        isSameDay(order.completed_at || order.updated_at, now),
+        !isCancelled(order) &&
+        isToday(order.completed_at || order.updated_at),
     ).length,
     recentOrders,
   };

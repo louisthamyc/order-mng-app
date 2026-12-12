@@ -3,6 +3,7 @@ import { Lucide } from "@react-native-vector-icons/lucide";
 import { Card, Pill } from "./ui";
 import type { Order } from "../services/orders";
 import palette from "../utils/colors";
+import { statusLabel } from "../utils/order-rules";
 
 export function formatOrderAmount(value: number, currency?: string) {
   const amount = Number(value || 0);
@@ -18,9 +19,7 @@ export function formatOrderAmount(value: number, currency?: string) {
 }
 
 export function OrderCard({ order }: { order: Order }) {
-  const status = order.status
-    ? `${order.status.charAt(0).toLocaleUpperCase()}${order.status.slice(1)}`
-    : "Unknown";
+  const status = statusLabel(order.status);
   const tone =
     status.toLocaleLowerCase() === "delivered"
       ? "green"

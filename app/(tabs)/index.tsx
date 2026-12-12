@@ -11,6 +11,7 @@ import {
 } from "../../components/ui";
 import { OrderCard, formatOrderAmount } from "../../components/order-card";
 import { useOrders } from "../../services/orders";
+import { currentDayKey, dayStartFromKey } from "../../utils/order-rules";
 import { summarizeOrders } from "../../utils/order-summary";
 import palette from "../../utils/colors";
 type OrderTone = "blue" | "green";
@@ -31,7 +32,12 @@ export default function DashboardScreen() {
 
   const { data, error, isError, isPending, refetch } = useOrders();
   const orders = useMemo(() => (Array.isArray(data) ? data : []), [data]);
-  const summary = useMemo(() => summarizeOrders(orders), [orders]);
+  // Recomputed on the first render after local midnight.
+  const todayKey = currentDayKey();
+  const summary = useMemo(
+    () => summarizeOrders(orders, dayStartFromKey(todayKey)),
+    [orders, todayKey],
+  );
   const hasData = !isPending && !isError;
   const placeholder = isPending ? "…" : "–";
 
@@ -46,11 +52,11 @@ export default function DashboardScreen() {
     {
       label: "Revenue today",
       value: hasData
-        ? formatOrderAmount(summary.revenueToday, summary.revenueCurrency)
+        ? formatOrderAmount(summary.revenueToday, "MYR")
         : placeholder,
       hint: hasData
         ? summary.ordersToday > 0
-          ? `From ${plural(summary.ordersToday, "order")}`
+          ? `From ${plural(summary.revenueOrdersToday, "order")}`
           : "No orders today yet"
         : "No order data available",
     },
