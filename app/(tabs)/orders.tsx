@@ -158,7 +158,16 @@ export default function OrdersScreen() {
         ) : (
           <View style={screenStyles.orderList}>
             {visibleOrders.map((order) => (
-              <OrderCard key={order.order_id} order={order} />
+              <OrderCard
+                key={order.order_id}
+                order={order}
+                onPress={() =>
+                  router.push({
+                    pathname: "/order/[orderId]",
+                    params: { orderId: order.order_id },
+                  })
+                }
+              />
             ))}
           </View>
         )}

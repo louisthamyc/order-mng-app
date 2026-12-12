@@ -42,6 +42,7 @@ function RootNavigator() {
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="create-order" />
+        <Stack.Screen name="order/[orderId]" />
       </Stack.Protected>
 
       <Stack.Protected guard={!isSignedIn}>

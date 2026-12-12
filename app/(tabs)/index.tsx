@@ -157,7 +157,16 @@ export default function DashboardScreen() {
         ) : (
           <View style={screenStyles.orderList}>
             {summary.recentOrders.map((order) => (
-              <OrderCard key={order.order_id} order={order} />
+              <OrderCard
+                key={order.order_id}
+                order={order}
+                onPress={() =>
+                  router.push({
+                    pathname: "/order/[orderId]",
+                    params: { orderId: order.order_id },
+                  })
+                }
+              />
             ))}
           </View>
         )}

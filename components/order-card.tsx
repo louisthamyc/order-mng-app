@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Lucide } from "@react-native-vector-icons/lucide";
 import { Card, Pill } from "./ui";
 import type { Order } from "../services/orders";
@@ -18,16 +18,27 @@ export function formatOrderAmount(value: number, currency?: string) {
   }
 }
 
-export function OrderCard({ order }: { order: Order }) {
+/** The `Pill` tone for an order status. */
+export function statusTone(status?: string | null) {
+  const value = statusLabel(status).toLocaleLowerCase();
+  return value === "delivered"
+    ? "green"
+    : value === "shipped"
+      ? "blue"
+      : ["processing", "pending"].includes(value)
+        ? "orange"
+        : "neutral";
+}
+
+export function OrderCard({
+  order,
+  onPress,
+}: {
+  order: Order;
+  onPress?: () => void;
+}) {
   const status = statusLabel(order.status);
-  const tone =
-    status.toLocaleLowerCase() === "delivered"
-      ? "green"
-      : status.toLocaleLowerCase() === "shipped"
-        ? "blue"
-        : ["processing", "pending"].includes(status.toLocaleLowerCase())
-          ? "orange"
-          : "neutral";
+  const tone = statusTone(order.status);
   const amount = formatOrderAmount(order.total_amount, order.currency);
   const initials =
     (order.client_name || "")
@@ -46,7 +57,7 @@ export function OrderCard({ order }: { order: Order }) {
           year: "numeric",
         }).format(createdAt)
       : "Date unavailable";
-  return (
+  const content = (
     <Card style={styles.orderCard}>
       <View style={styles.orderBottom}>
         <View style={styles.profileAvatar}>
@@ -70,9 +81,21 @@ export function OrderCard({ order }: { order: Order }) {
       </View>
     </Card>
   );
+  if (!onPress) return content;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Open order for ${order.client_name || "customer"}`}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}
+    >
+      {content}
+    </Pressable>
+  );
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.7 },
   orderCard: { paddingHorizontal: 15, paddingVertical: 15 },
   orderBottom: { flexDirection: "row", alignItems: "center", gap: 10 },
   customerDetails: { flex: 1, gap: 7 },
