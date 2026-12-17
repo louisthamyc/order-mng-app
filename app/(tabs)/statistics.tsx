@@ -22,6 +22,18 @@ import palette from "../../utils/colors";
 
 const PERIOD = "Last 7 days";
 
+const STATUS_COLORS: Record<string, string> = {
+  Pending: palette.orangeAccent,
+  Processing: palette.blueAccent,
+  Shipped: palette.greenStatus,
+  Delivered: palette.success,
+  Cancelled: palette.redAccent,
+};
+
+function statusColor(label: string) {
+  return STATUS_COLORS[label] ?? palette.iconMuted;
+}
+
 export default function StatisticsScreen() {
   const { data, error, isError, isPending, refetch } = useOrders();
   const orders = useMemo(() => (Array.isArray(data) ? data : []), [data]);
@@ -115,19 +127,45 @@ export default function StatisticsScreen() {
               </Text>
             </View>
           ) : (
-            stats.breakdown.map((row, index) => (
+            <>
               <View
-                key={row.label}
-                style={[
-                  screenStyles.breakdownRow,
-                  index < stats.breakdown.length - 1 &&
-                    screenStyles.breakdownBorder,
-                ]}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={screenStyles.stackedBar}
               >
-                <Text style={screenStyles.breakdownLabel}>{row.label}</Text>
-                <Text style={screenStyles.breakdownCount}>{row.count}</Text>
+                {stats.breakdown.map((row) => (
+                  <View
+                    key={row.label}
+                    style={{
+                      flex: row.count,
+                      backgroundColor: statusColor(row.label),
+                    }}
+                  />
+                ))}
               </View>
-            ))
+              {stats.breakdown.map((row, index) => (
+                <View
+                  key={row.label}
+                  style={[
+                    screenStyles.breakdownRow,
+                    index < stats.breakdown.length - 1 &&
+                      screenStyles.breakdownBorder,
+                  ]}
+                >
+                  <View
+                    style={[
+                      screenStyles.breakdownDot,
+                      { backgroundColor: statusColor(row.label) },
+                    ]}
+                  />
+                  <Text style={screenStyles.breakdownLabel}>{row.label}</Text>
+                  <Text style={screenStyles.breakdownPercent}>
+                    {Math.round((row.count / stats.ordersPlaced) * 100)}%
+                  </Text>
+                  <Text style={screenStyles.breakdownCount}>{row.count}</Text>
+                </View>
+              ))}
+            </>
           )}
         </Card>
       </View>
@@ -196,16 +234,38 @@ const screenStyles = StyleSheet.create({
   statValue: { color: palette.ink, fontSize: 20, fontWeight: "700" },
   statCaption: { color: palette.green, fontSize: 10, fontWeight: "600" },
   statCaptionRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  breakdownCard: { paddingVertical: 22 },
+  breakdownCard: { paddingVertical: 18 },
   breakdownEmpty: { alignItems: "center", gap: 9 },
   breakdownEmptyText: { color: palette.muted, fontSize: 11 },
+  stackedBar: {
+    height: 10,
+    flexDirection: "row",
+    borderRadius: 5,
+    overflow: "hidden",
+    gap: 2,
+    marginBottom: 8,
+    backgroundColor: palette.chartTrack,
+  },
   breakdownRow: {
-    minHeight: 44,
+    minHeight: 46,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 10,
   },
   breakdownBorder: { borderBottomWidth: 1, borderBottomColor: palette.line },
-  breakdownLabel: { color: palette.breakdownText, fontSize: 13 },
-  breakdownCount: { color: palette.ink, fontSize: 14, fontWeight: "700" },
+  breakdownDot: { width: 10, height: 10, borderRadius: 5 },
+  breakdownLabel: {
+    flex: 1,
+    color: palette.breakdownText,
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  breakdownPercent: { color: palette.muted, fontSize: 12 },
+  breakdownCount: {
+    minWidth: 28,
+    textAlign: "right",
+    color: palette.ink,
+    fontSize: 15,
+    fontWeight: "700",
+  },
 });
