@@ -12,7 +12,7 @@ Expo Router bottom-tab navigator for signed-in users. It is mounted by the root 
   - **Pending:** revenue and "Orders placed" show `"…"`; the chart and breakdown show spinners; no bars.
   - **Error:** revenue, "Orders placed" and the breakdown show `"–"`; the chart area is a button ("Retry loading orders") showing the error message and "Tap to try again", which calls `refetch()`.
   - **Empty week** (`ordersPlaced === 0`): RM 0.00 with a "No data" badge and "No order data available yet."; chart placeholder "Order trends will appear here."; "Orders placed" 0; breakdown empty message.
-  - **Data:** revenue total, 7 bars (today green, on the right), "Orders placed", and one breakdown row per status (count desc, then label).
+  - **Data:** revenue total, 7 bars (today green, on the right), "Orders placed", and the breakdown: a stacked proportion bar (one segment per status, `flex` = count) above one row per status (count desc, then label). Each row shows a colour dot, the label, a rounded percentage of `ordersPlaced` and the count. Dot and segment colours come from `[statistics.tsx:STATUS_COLORS]` via `statusColor(label)` (Pending orange, Processing blue, Shipped green, Delivered light green, Cancelled red; any other status uses `palette.iconMuted`).
 
 ## Invariants
 - Dashboard, Orders and Statistics read `data` only when `Array.isArray(data)` is true and otherwise use `[]` (`[index.tsx:DashboardScreen]`, `[orders.tsx:OrdersScreen]`, `[statistics.tsx:StatisticsScreen]`).
