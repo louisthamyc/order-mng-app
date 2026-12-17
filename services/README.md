@@ -19,6 +19,10 @@ The server-data layer of the app. Each domain file exposes a plain `*Api` object
   - `useOrders()` - query with key `["orders", "list"]`, forwards the abort `signal`. [orders.ts:useOrders]
   - `useUpdateOrderStatus()` - mutation wrapping the placeholder `ordersApi.updateStatus`; no invalidation yet. [orders.ts:useUpdateOrderStatus]
   - `useCreateOrder()` - mutation wrapping `ordersApi.create`; invalidates `["orders"]` on success. [orders.ts:useCreateOrder]
+  - `ordersApi.listAssigned`, `getStatus`, `patchStatus`, `patchAssignedStatus` - `GET /orders/assigned`, `GET /orders/:orderId/status`, `PATCH /orders/:orderId/status` and `PATCH /orders/assigned/:orderId/status` (body `{ status }`). Hooks: `useAssignedOrders()`, `useOrderStatus(orderId)`, `usePatchOrderStatus()`, `usePatchAssignedOrderStatus()`; the mutations invalidate `["orders"]`. Not used by the UI yet. [orders.ts]
+- `users.ts`
+  - `usersApi.listWorkers(api = apiClient, signal?): Promise<Worker[]>` - `GET /users/workers`; accepts a bare array or `{ workers: [...] }`. [users.ts:usersApi.listWorkers]
+  - `useWorkers()` - query with key `["users", "workers"]`; fills the assignee dropdown on the create-order screen. [users.ts:useWorkers]
 - Subdirectories
   - [`./api/README.md`](./api/README.md) - Axios client and token provider, `useApiQuery` / `useApiMutation`, app `QueryClient`, `getApiErrorMessage`.
 

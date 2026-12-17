@@ -14,22 +14,20 @@ import { Lucide } from "@react-native-vector-icons/lucide";
 import { Card, Header, Screen } from "../components/ui";
 import { PrimaryButton } from "../components/button";
 import { useCreateOrder } from "../services/orders";
+import { useWorkers } from "../services/users";
 import type { CreateOrderInput } from "../services/orders";
 import { getApiErrorMessage } from "../services/api/error-message";
 import { useAuth } from "../utils/auth-context";
 import palette from "../utils/colors";
 
 const priorities = ["Low", "Normal", "High", "Urgent"];
-const mockAssignees = [
-  { name: "Aisha Rahman", id: "USR-1001" },
-  { name: "Daniel Lee", id: "USR-1002" },
-  { name: "Maya Chen", id: "USR-1003" },
-];
 
 export default function CreateOrderScreen() {
   const router = useRouter();
   const { userId } = useAuth();
   const createOrder = useCreateOrder();
+  const workers = useWorkers();
+  const assignees = workers.data ?? [];
   const [clientName, setClientName] = useState("");
   const [clientAddress, setClientAddress] = useState("");
   const [clientPhone, setClientPhone] = useState("");
@@ -40,7 +38,7 @@ export default function CreateOrderScreen() {
   const [priority, setPriority] = useState("Normal");
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState("");
-  const selectedAssignee = mockAssignees.find(
+  const selectedAssignee = assignees.find(
     (assignee) => assignee.id === assigneeId,
   );
 
@@ -179,7 +177,28 @@ export default function CreateOrderScreen() {
             </Pressable>
             {isAssigneeListOpen ? (
               <ScrollView style={styles.assigneeOptions}>
-                {mockAssignees.map((assignee, index) => (
+                {workers.isPending ? (
+                  <Text style={styles.assigneeStatus}>Loading workers...</Text>
+                ) : null}
+                {workers.isError ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Retry loading workers"
+                    onPress={() => void workers.refetch()}
+                  >
+                    <Text style={styles.assigneeStatus}>
+                      {getApiErrorMessage(
+                        workers.error,
+                        "We couldn't load workers.",
+                      )}{" "}
+                      Tap to retry.
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {workers.isSuccess && assignees.length === 0 ? (
+                  <Text style={styles.assigneeStatus}>No workers available</Text>
+                ) : null}
+                {assignees.map((assignee, index) => (
                   <Pressable
                     key={assignee.id}
                     accessibilityRole="button"
@@ -193,7 +212,7 @@ export default function CreateOrderScreen() {
                     }}
                     style={[
                       styles.assigneeOption,
-                      index < mockAssignees.length - 1 &&
+                      index < assignees.length - 1 &&
                         styles.assigneeOptionBorder,
                     ]}
                   >
@@ -388,6 +407,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     gap: 11,
+  },
+  assigneeStatus: {
+    color: palette.muted,
+    fontSize: 12,
+    lineHeight: 17,
+    padding: 14,
   },
   assigneeOptionBorder: {
     borderBottomWidth: 1,

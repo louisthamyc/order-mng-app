@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import CreateOrderScreen from "../../app/create-order";
 import { ordersApi } from "../../services/orders";
+import { usersApi } from "../../services/users";
 import { useAuth } from "../../utils/auth-context";
 import { mockAuth } from "../../test-utils/auth";
 import { makeApiError } from "../../test-utils/api-error";
@@ -9,8 +10,15 @@ import { deferred, renderWithProviders } from "../../test-utils/render";
 
 jest.mock("../../utils/auth-context");
 
+const workers = [
+  { name: "Aisha Rahman", id: "USR-1001" },
+  { name: "Daniel Lee", id: "USR-1002" },
+  { name: "Maya Chen", id: "USR-1003" },
+];
+
 beforeEach(() => {
   jest.mocked(useAuth).mockReturnValue(mockAuth({ userId: "USR-0001" }));
+  jest.spyOn(usersApi, "listWorkers").mockResolvedValue(workers);
 });
 
 async function fillClientDetails() {
@@ -27,7 +35,7 @@ async function fillClientDetails() {
 
 async function pickAssignee(label = "Maya Chen, USR-1003") {
   await fireEvent.press(screen.getByRole("button", { name: "Select assignee" }));
-  await fireEvent.press(screen.getByRole("button", { name: label }));
+  await fireEvent.press(await screen.findByRole("button", { name: label }));
 }
 
 const submit = () =>
@@ -123,12 +131,59 @@ describe("CreateOrderScreen", () => {
       expect(trigger).toBeExpanded();
 
       await fireEvent.press(
-        screen.getByRole("button", { name: "Daniel Lee, USR-1002" }),
+        await screen.findByRole("button", { name: "Daniel Lee, USR-1002" }),
       );
 
       expect(trigger).toBeCollapsed();
       expect(screen.getByText("Daniel Lee")).toBeOnTheScreen();
       expect(screen.queryByText("USR-1002")).toBeNull();
+    });
+
+    it("shows a loading message while workers are being fetched", async () => {
+      const request = deferred<typeof workers>();
+      jest.spyOn(usersApi, "listWorkers").mockReturnValue(request.promise);
+      await renderWithProviders(<CreateOrderScreen />);
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Select assignee" }),
+      );
+      expect(screen.getByText("Loading workers...")).toBeOnTheScreen();
+
+      request.resolve(workers);
+      expect(
+        await screen.findByRole("button", { name: "Maya Chen, USR-1003" }),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText("Loading workers...")).toBeNull();
+    });
+
+    it("shows an empty message when there are no workers", async () => {
+      jest.spyOn(usersApi, "listWorkers").mockResolvedValue([]);
+      await renderWithProviders(<CreateOrderScreen />);
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Select assignee" }),
+      );
+
+      expect(await screen.findByText("No workers available")).toBeOnTheScreen();
+    });
+
+    it("shows the error and retries loading workers", async () => {
+      const list = jest
+        .spyOn(usersApi, "listWorkers")
+        .mockRejectedValueOnce(makeApiError(500, { message: "Workers down." }));
+      await renderWithProviders(<CreateOrderScreen />);
+
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Select assignee" }),
+      );
+      await fireEvent.press(
+        await screen.findByRole("button", { name: "Retry loading workers" }),
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Maya Chen, USR-1003" }),
+      ).toBeOnTheScreen();
+      expect(list).toHaveBeenCalledTimes(2);
     });
 
     it("selects one priority at a time, starting at Normal", async () => {

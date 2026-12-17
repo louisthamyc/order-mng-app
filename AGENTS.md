@@ -122,7 +122,7 @@ Patterns:
 - Mock the API layer with `jest.spyOn(ordersApi | authApi, "method")`. Don't mock React Query.
 - Before ending a test, wait until the query has settled, for example with `findBy…` on the loaded or empty state, or by waiting for the spinner text to go away. Otherwise act() warnings leak.
 - For loading states, pass `deferred()` to the mock, press submit, assert the loading UI, then resolve the promise and wait for the result.
-- The suite currently has 116 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
+- The suite currently has 119 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
 
 ## Building with EAS
 
