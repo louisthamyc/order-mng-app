@@ -80,29 +80,25 @@ export const ordersApi = {
     return response.data;
   },
 
-  async patchStatus(
-    { orderId, status }: UpdateOrderStatusInput,
-    api: AxiosInstance = apiClient,
-  ): Promise<unknown> {
-    const response = await api.patch(`/orders/${orderId}/status`, { status });
-    return response.data;
-  },
-
   async patchAssignedStatus(
     { orderId, status }: UpdateOrderStatusInput,
     api: AxiosInstance = apiClient,
   ): Promise<unknown> {
     const response = await api.patch(`/orders/assigned/${orderId}/status`, {
-      status,
+      status: status.toLowerCase(),
     });
     return response.data;
   },
 
   async updateStatus(
-    input: UpdateOrderStatusInput,
-    _api: AxiosInstance = apiClient,
-  ): Promise<UpdateOrderStatusInput> {
-    return input;
+    { orderId, status }: UpdateOrderStatusInput,
+    api: AxiosInstance = apiClient,
+  ): Promise<unknown> {
+    const response = await api.patch(`/orders/${orderId}/status`, {
+      order_id: orderId,
+      status: status.toLowerCase(),
+    });
+    return response.data;
   },
 };
 
@@ -138,13 +134,6 @@ export function useOrderStatus(orderId: string | null) {
   });
 }
 
-export function usePatchOrderStatus() {
-  return useApiMutation<unknown, UpdateOrderStatusInput>({
-    mutationFn: (input, api) => ordersApi.patchStatus(input, api),
-    invalidateKeys: [["orders"]],
-  });
-}
-
 export function usePatchAssignedOrderStatus() {
   return useApiMutation<unknown, UpdateOrderStatusInput>({
     mutationFn: (input, api) => ordersApi.patchAssignedStatus(input, api),
@@ -153,7 +142,8 @@ export function usePatchAssignedOrderStatus() {
 }
 
 export function useUpdateOrderStatus() {
-  return useApiMutation<UpdateOrderStatusInput, UpdateOrderStatusInput>({
+  return useApiMutation<unknown, UpdateOrderStatusInput>({
     mutationFn: (input, api) => ordersApi.updateStatus(input, api),
+    invalidateKeys: [["orders"]],
   });
 }

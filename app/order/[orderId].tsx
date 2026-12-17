@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Lucide } from "@react-native-vector-icons/lucide";
 import { PrimaryButton } from "../../components/button";
@@ -9,11 +15,17 @@ import { getApiErrorMessage } from "../../services/api/error-message";
 import {
   ORDER_STATUSES,
   useOrders,
+  usePatchAssignedOrderStatus,
   useUpdateOrderStatus,
 } from "../../services/orders";
 import type { OrderStatus } from "../../services/orders";
+import { useAuth } from "../../utils/auth-context";
 import palette from "../../utils/colors";
-import { normalize, parseOrderTime, statusLabel } from "../../utils/order-rules";
+import {
+  normalize,
+  parseOrderTime,
+  statusLabel,
+} from "../../utils/order-rules";
 
 function formatDateTime(value?: string | null) {
   const time = parseOrderTime(value);
@@ -31,7 +43,11 @@ export default function OrderDetailsScreen() {
   const router = useRouter();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
   const { data, error, isError, isPending, refetch } = useOrders();
-  const updateStatus = useUpdateOrderStatus();
+  const adminUpdate = useUpdateOrderStatus();
+  const workerUpdate = usePatchAssignedOrderStatus();
+  const { role } = useAuth();
+  const isAdmin = role?.toLowerCase() === "admin";
+  const updateStatus = isAdmin ? adminUpdate : workerUpdate;
   const [selected, setSelected] = useState<OrderStatus | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -88,16 +104,19 @@ export default function OrderDetailsScreen() {
 
   const current = statusLabel(order.status);
   const target = selected ?? null;
-  const isUnchanged = target === null || normalize(target) === normalize(order.status);
+  const isUnchanged =
+    target === null || normalize(target) === normalize(order.status);
 
   async function handleUpdateStatus() {
     if (!order || target === null || isUnchanged) return;
     setNotice(null);
     try {
-      await updateStatus.mutateAsync({ orderId: order.order_id, status: target });
-      setNotice(
-        `Status update to “${target}” isn’t connected to the API yet. Nothing was saved.`,
-      );
+      await updateStatus.mutateAsync({
+        orderId: order.order_id,
+        status: target,
+      });
+      setSelected(null);
+      setNotice(`Status updated to “${target}”.`);
     } catch (err) {
       setNotice(getApiErrorMessage(err, "We couldn't update this order."));
     }
@@ -161,7 +180,10 @@ export default function OrderDetailsScreen() {
                 style={[styles.chip, isSelected && styles.chipSelected]}
               >
                 <Text
-                  style={[styles.chipText, isSelected && styles.chipTextSelected]}
+                  style={[
+                    styles.chipText,
+                    isSelected && styles.chipTextSelected,
+                  ]}
                 >
                   {status}
                 </Text>

@@ -1,10 +1,21 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import OrderDetailsScreen from "../../app/order/[orderId]";
+import { apiClient } from "../../services/api/client";
 import { ordersApi } from "../../services/orders";
 import type { Order } from "../../services/orders";
+import { useAuth } from "../../utils/auth-context";
+import { mockAuth } from "../../test-utils/auth";
 import { makeOrder } from "../../test-utils/fixtures";
 import { deferred, renderWithProviders } from "../../test-utils/render";
+
+jest.mock("../../utils/auth-context");
+
+function signInAs(role: string) {
+  jest.mocked(useAuth).mockReturnValue(mockAuth({ role }));
+}
+
+beforeEach(() => signInAs("admin"));
 
 const order = makeOrder({
   order_id: "ORD-A",
@@ -78,34 +89,99 @@ describe("OrderDetailsScreen", () => {
       await renderWithProviders(<OrderDetailsScreen />);
       await screen.findByText("Aisha Rahman");
 
-      expect(screen.getByRole("button", { name: "Update status" })).toBeDisabled();
+      expect(
+        await screen.findByRole("button", { name: "Update status" }),
+      ).toBeDisabled();
 
       await fireEvent.press(screen.getByRole("radio", { name: "Processing" }));
-      expect(screen.getByRole("button", { name: "Update status" })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Update status" }),
+      ).toBeDisabled();
 
       await fireEvent.press(screen.getByRole("radio", { name: "Shipped" }));
       expect(screen.getByRole("radio", { name: "Shipped" })).toBeSelected();
-      expect(screen.getByRole("button", { name: "Update status" })).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Update status" }),
+      ).toBeEnabled();
     });
 
-    it("calls the placeholder update and shows a not-connected notice", async () => {
+    it("sends the new status and confirms it", async () => {
       openOrder("ORD-A");
-      const update = jest.spyOn(ordersApi, "updateStatus");
+      const update = jest
+        .spyOn(ordersApi, "updateStatus")
+        .mockResolvedValue({});
       await renderWithProviders(<OrderDetailsScreen />);
       await screen.findByText("Aisha Rahman");
 
-      await fireEvent.press(screen.getByRole("radio", { name: "Shipped" }));
-      await fireEvent.press(screen.getByRole("button", { name: "Update status" }));
+      await fireEvent.press(
+        await screen.findByRole("radio", { name: "Shipped" }),
+      );
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Update status" }),
+      );
 
       await waitFor(() =>
         expect(screen.getByRole("alert")).toHaveTextContent(
-          "Status update to “Shipped” isn’t connected to the API yet. Nothing was saved.",
+          "Status updated to “Shipped”.",
         ),
       );
       expect(update).toHaveBeenCalledWith(
         { orderId: "ORD-A", status: "Shipped" },
         expect.anything(),
       );
+    });
+
+    it("sends the PATCH request with the order id and a lowercase status", async () => {
+      openOrder("ORD-A");
+      const patch = jest
+        .spyOn(apiClient, "patch")
+        .mockResolvedValue({ data: {} });
+      await renderWithProviders(<OrderDetailsScreen />);
+      await screen.findByText("Aisha Rahman");
+
+      await fireEvent.press(
+        await screen.findByRole("radio", { name: "Shipped" }),
+      );
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Update status" }),
+      );
+
+      await waitFor(() =>
+        expect(patch).toHaveBeenCalledWith("/orders/ORD-A/status", {
+          order_id: "ORD-A",
+          status: "shipped",
+        }),
+      );
+      await screen.findByText("Status updated to “Shipped”.");
+    });
+
+    it("lets workers update through the assigned-orders endpoint", async () => {
+      signInAs("worker");
+      openOrder("ORD-A");
+      const patch = jest
+        .spyOn(apiClient, "patch")
+        .mockResolvedValue({ data: {} });
+      await renderWithProviders(<OrderDetailsScreen />);
+      await screen.findByText("Aisha Rahman");
+
+      await fireEvent.press(
+        await screen.findByRole("radio", { name: "Delivered" }),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Update status" }),
+        ).toBeEnabled(),
+      );
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Update status" }),
+      );
+
+      await waitFor(() =>
+        expect(patch).toHaveBeenCalledWith("/orders/assigned/ORD-A/status", {
+          status: "delivered",
+        }),
+      );
+      await screen.findByText("Status updated to “Delivered”.");
     });
 
     it("shows an error message when the update fails", async () => {
@@ -116,8 +192,17 @@ describe("OrderDetailsScreen", () => {
       await renderWithProviders(<OrderDetailsScreen />);
       await screen.findByText("Aisha Rahman");
 
-      await fireEvent.press(screen.getByRole("radio", { name: "Cancelled" }));
-      await fireEvent.press(screen.getByRole("button", { name: "Update status" }));
+      await fireEvent.press(
+        await screen.findByRole("radio", { name: "Cancelled" }),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Update status" }),
+        ).toBeEnabled(),
+      );
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Update status" }),
+      );
 
       expect(await screen.findByText("Server unavailable")).toBeOnTheScreen();
     });

@@ -14,12 +14,12 @@ The server-data layer of the app. Each domain file exposes a plain `*Api` object
 - `orders.ts`
   - Exported types: `Order` (`order_id`, `created_at`, `completed_at | null`, `client_name`, `client_address`, `client_phone`, `assignor_id`, `assignee_id`, `status`, `assign_at | null`, `priority`, `total_amount: number`, `currency`, `notes`, `updated_at`), `OrderResponse = Order[] | { orders: Order[] }`, and `CreateOrderInput` (a `Pick` of `Order` without ids/timestamps). [orders.ts:Order, OrderResponse, CreateOrderInput]
   - `ordersApi.list(api = apiClient, signal?): Promise<Order[]>` - `GET /orders`. [orders.ts:ordersApi.list]
-  - `ordersApi.updateStatus({ orderId, status }, api = apiClient)` - **placeholder**: sends no request and resolves with its input until the API is ready. [orders.ts:ordersApi.updateStatus]
+  - `ordersApi.updateStatus({ orderId, status }, api = apiClient)` - `PATCH /orders/:orderId/status` with body `{ order_id, status }` (status lowercased). [orders.ts:ordersApi.updateStatus]
   - `ordersApi.create(order: CreateOrderInput, api = apiClient): Promise<unknown>` - `POST /orders`. [orders.ts:ordersApi.create]
   - `useOrders()` - query with key `["orders", "list"]`, forwards the abort `signal`. [orders.ts:useOrders]
-  - `useUpdateOrderStatus()` - mutation wrapping the placeholder `ordersApi.updateStatus`; no invalidation yet. [orders.ts:useUpdateOrderStatus]
+  - `useUpdateOrderStatus()` - mutation wrapping `ordersApi.updateStatus`; invalidates `["orders"]` on success. [orders.ts:useUpdateOrderStatus]
   - `useCreateOrder()` - mutation wrapping `ordersApi.create`; invalidates `["orders"]` on success. [orders.ts:useCreateOrder]
-  - `ordersApi.listAssigned`, `getStatus`, `patchStatus`, `patchAssignedStatus` - `GET /orders/assigned`, `GET /orders/:orderId/status`, `PATCH /orders/:orderId/status` and `PATCH /orders/assigned/:orderId/status` (body `{ status }`). Hooks: `useAssignedOrders()`, `useOrderStatus(orderId)`, `usePatchOrderStatus()`, `usePatchAssignedOrderStatus()`; the mutations invalidate `["orders"]`. Not used by the UI yet. [orders.ts]
+  - `ordersApi.listAssigned`, `getStatus`, `patchAssignedStatus` - `GET /orders/assigned`, `GET /orders/:orderId/status` and `PATCH /orders/assigned/:orderId/status` (body `{ status }`). Hooks: `useAssignedOrders()`, `useOrderStatus(orderId)`, `usePatchAssignedOrderStatus()`; the mutations invalidate `["orders"]`. Not used by the UI yet. [orders.ts]
 - `users.ts`
   - `usersApi.listWorkers(api = apiClient, signal?): Promise<Worker[]>` - `GET /users/workers`; accepts a bare array or `{ workers: [...] }`. [users.ts:usersApi.listWorkers]
   - `useWorkers()` - query with key `["users", "workers"]`; fills the assignee dropdown on the create-order screen. [users.ts:useWorkers]
