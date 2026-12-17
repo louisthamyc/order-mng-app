@@ -7,6 +7,7 @@ export function mockAuth(overrides: Partial<AuthValue> = {}): AuthValue {
     isSignedIn: true,
     isAuthReady: true,
     userId: "USR-0001",
+    role: null,
     signIn: jest.fn().mockResolvedValue(undefined),
     signOut: jest.fn().mockResolvedValue(undefined),
     ...overrides,

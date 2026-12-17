@@ -6,7 +6,13 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
-import { clearAccessToken, setAccessToken } from "../services/api/client";
+import {
+  apiClient,
+  clearAccessToken,
+  setAccessToken,
+} from "../services/api/client";
+import { authApi } from "../services/auth";
+import { appStorage } from "./app-storage";
 import {
   clearAccessToken as removeStoredAccessToken,
   getAccessToken,
@@ -21,6 +27,7 @@ type AuthContextValue = {
   isSignedIn: boolean;
   isAuthReady: boolean;
   userId: string | null;
+  role: string | null;
   signIn: (token: string, expiresAt: number, userId: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -32,6 +39,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [tokenExpiresAt, setTokenExpiresAt] = useState<number | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+
+  const loadProfile = useCallback(async (id: string) => {
+    try {
+      const profile = await authApi.profile({ id }, apiClient);
+      await appStorage.saveProfile(profile);
+      setRole(profile.role ?? null);
+    } catch {
+      setRole((await appStorage.getRole()) || null);
+    }
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -50,6 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setTokenExpiresAt(expiresAt);
           setUserId(storedUserId);
           setIsSignedIn(true);
+          const storedRole = await appStorage.getRole();
+          if (isMounted && storedRole) setRole(storedRole);
+          else if (isMounted && storedUserId) void loadProfile(storedUserId);
           return;
         }
 
@@ -77,9 +98,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [loadProfile]);
 
-  async function signIn(token: string, expiresAt: number, signedInUserId: string) {
+  async function signIn(
+    token: string,
+    expiresAt: number,
+    signedInUserId: string,
+  ) {
     if (typeof token !== "string" || token.length === 0) {
       throw new Error("The sign-in response did not include an access token.");
     }
@@ -102,13 +127,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTokenExpiresAt(expiresAt);
     setUserId(signedInUserId);
     setIsSignedIn(true);
+    await loadProfile(signedInUserId);
   }
 
   const signOut = useCallback(async () => {
     await removeStoredAccessToken();
+    await appStorage.clearProfile();
     clearAccessToken();
     setTokenExpiresAt(null);
     setUserId(null);
+    setRole(null);
     setIsSignedIn(false);
   }, []);
 
@@ -131,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ isSignedIn, isAuthReady, userId, signIn, signOut }}
+      value={{ isSignedIn, isAuthReady, userId, role, signIn, signOut }}
     >
       {children}
     </AuthContext.Provider>
