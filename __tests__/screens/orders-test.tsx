@@ -74,7 +74,6 @@ describe("OrdersScreen", () => {
     });
 
     it("accepts an API response wrapped in { orders }", async () => {
-      // Runs the real ordersApi.list and stubs only the HTTP call.
       const get = jest
         .spyOn(apiClient, "get")
         .mockResolvedValue({ data: { orders: [orders[0]] } });
@@ -158,7 +157,6 @@ describe("OrdersScreen", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Refresh orders" }));
 
       await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-      // The list is replaced by a loading card while refetching; wait for it back.
       await waitFor(() =>
         expect(screen.queryByText("Loading orders…")).toBeNull(),
       );

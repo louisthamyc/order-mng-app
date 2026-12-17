@@ -13,13 +13,11 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   month: "long",
 });
 
-/** Bar height: the busiest day fills the track; any revenue stays visible. */
 function barHeight(revenueSen: number, max: number) {
   if (max === 0 || revenueSen === 0) return 0;
   return Math.max(MIN_BAR, Math.round((revenueSen / max) * TRACK_HEIGHT));
 }
 
-/** One revenue bar per day, oldest on the left, today highlighted. */
 export function DailyRevenueBars({ days }: { days: DayRevenue[] }) {
   const max = Math.max(0, ...days.map((day) => day.revenueSen));
   return (

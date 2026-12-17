@@ -14,7 +14,6 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   month: "long",
 });
 
-/** 7 days ending 12 December 2026, with the given revenue in sen. */
 function makeDays(revenue: number[]): DayRevenue[] {
   return revenue.map((revenueSen, index) => {
     const date = new Date(2026, 11, 6 + index);

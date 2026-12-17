@@ -103,7 +103,6 @@ describe("DashboardScreen", () => {
       jest.spyOn(ordersApi, "list").mockResolvedValue([]);
     });
 
-    // Wait for the orders query to settle so no update lands after the test.
     async function renderLoaded() {
       await renderWithProviders(<DashboardScreen />);
       await screen.findByText("No orders available yet.");

@@ -13,12 +13,10 @@ export function formatOrderAmount(value: number, currency?: string) {
       currency: currency || "MYR",
     }).format(amount);
   } catch {
-    // Keep the readable currency and amount fallback for unsupported currency codes.
     return `${currency || ""} ${amount.toFixed(2)}`.trim();
   }
 }
 
-/** The `Pill` tone for an order status. */
 export function statusTone(status?: string | null) {
   const value = statusLabel(status).toLocaleLowerCase();
   return value === "delivered"

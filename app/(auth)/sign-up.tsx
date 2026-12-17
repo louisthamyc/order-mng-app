@@ -59,7 +59,6 @@ export default function SignUpScreen() {
         });
         router.replace("/");
       } catch {
-        // The mutation exposes the API error for rendering below.
       }
     }
   }

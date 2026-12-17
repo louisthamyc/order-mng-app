@@ -38,7 +38,6 @@ export default function SignInScreen() {
       try {
         response = await signin.mutateAsync({ email: email.trim(), password });
       } catch {
-        // The mutation exposes the API error for rendering below.
         return;
       }
 

@@ -13,7 +13,6 @@ const longDate = new Intl.DateTimeFormat("en-GB", {
   month: "long",
 });
 
-// Fixtures sit at local noon, well away from midnight on the real clock.
 const today = new Date();
 const noonDaysAgo = (days: number) =>
   new Date(

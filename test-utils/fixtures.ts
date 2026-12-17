@@ -2,7 +2,6 @@ import type { Order } from "../services/orders";
 
 let nextId = 1;
 
-/** Builds an order with sensible defaults. Override only what a test cares about. */
 export function makeOrder(overrides: Partial<Order> = {}): Order {
   const now = new Date().toISOString();
   const id = nextId++;

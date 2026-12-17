@@ -122,7 +122,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void signOut();
         return;
       }
-      // Keep long lived tokens scheduled without exceeding the platform timer limit.
       timer = setTimeout(checkExpiration, Math.min(remainingMs, 2_147_000_000));
     };
 

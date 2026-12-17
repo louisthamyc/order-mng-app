@@ -15,9 +15,7 @@ const HIGH_PRIORITIES = ["high", "urgent"];
 export type OrderSummary = {
   totalOrders: number;
   ordersToday: number;
-  /** Ringgit total of today's non-cancelled MYR orders (see `isRevenueOrder`). */
   revenueToday: number;
-  /** How many of today's orders count toward `revenueToday`. */
   revenueOrdersToday: number;
   attentionOrders: Order[];
   pendingCount: number;

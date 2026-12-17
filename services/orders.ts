@@ -34,7 +34,6 @@ export type CreateOrderInput = Pick<
   | "client_phone"
 >;
 
-/** Statuses a user can move an order to. */
 export const ORDER_STATUSES = [
   "Pending",
   "Processing",
@@ -62,14 +61,45 @@ export const ordersApi = {
     return response.data;
   },
 
-  /**
-   * PLACEHOLDER: the update-status endpoint is not ready yet, so this sends no
-   * request. Replace the body with the real call once the API exists. Both
-   * `admin` and `worker` users may update an order's status.
-   */
+  async listAssigned(
+    api: AxiosInstance = apiClient,
+    signal?: AbortSignal,
+  ): Promise<Order[]> {
+    const response = await api.get<OrderResponse>("/orders/assigned", {
+      signal,
+    });
+    return Array.isArray(response.data) ? response.data : response.data.orders;
+  },
+
+  async getStatus(
+    orderId: string,
+    api: AxiosInstance = apiClient,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const response = await api.get(`/orders/${orderId}/status`, { signal });
+    return response.data;
+  },
+
+  async patchStatus(
+    { orderId, status }: UpdateOrderStatusInput,
+    api: AxiosInstance = apiClient,
+  ): Promise<unknown> {
+    const response = await api.patch(`/orders/${orderId}/status`, { status });
+    return response.data;
+  },
+
+  async patchAssignedStatus(
+    { orderId, status }: UpdateOrderStatusInput,
+    api: AxiosInstance = apiClient,
+  ): Promise<unknown> {
+    const response = await api.patch(`/orders/assigned/${orderId}/status`, {
+      status,
+    });
+    return response.data;
+  },
+
   async updateStatus(
     input: UpdateOrderStatusInput,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _api: AxiosInstance = apiClient,
   ): Promise<UpdateOrderStatusInput> {
     return input;
@@ -90,8 +120,39 @@ export function useCreateOrder() {
   });
 }
 
+export function useAssignedOrders() {
+  return useApiQuery<Order[], readonly ["orders", "assigned"]>({
+    queryKey: ["orders", "assigned"] as const,
+    queryFn: ({ api, signal }) => ordersApi.listAssigned(api, signal),
+  });
+}
+
+export function useOrderStatus(orderId: string | null) {
+  return useApiQuery<unknown, readonly ["orders", "status", string | null]>({
+    queryKey: ["orders", "status", orderId] as const,
+    queryFn: ({ api, signal }) => {
+      if (!orderId) throw new Error("An order ID is required.");
+      return ordersApi.getStatus(orderId, api, signal);
+    },
+    enabled: Boolean(orderId),
+  });
+}
+
+export function usePatchOrderStatus() {
+  return useApiMutation<unknown, UpdateOrderStatusInput>({
+    mutationFn: (input, api) => ordersApi.patchStatus(input, api),
+    invalidateKeys: [["orders"]],
+  });
+}
+
+export function usePatchAssignedOrderStatus() {
+  return useApiMutation<unknown, UpdateOrderStatusInput>({
+    mutationFn: (input, api) => ordersApi.patchAssignedStatus(input, api),
+    invalidateKeys: [["orders"]],
+  });
+}
+
 export function useUpdateOrderStatus() {
-  // Add `invalidateKeys: [["orders"]]` when the real endpoint replaces the placeholder.
   return useApiMutation<UpdateOrderStatusInput, UpdateOrderStatusInput>({
     mutationFn: (input, api) => ordersApi.updateStatus(input, api),
   });

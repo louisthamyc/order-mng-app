@@ -32,7 +32,6 @@ export default function DashboardScreen() {
 
   const { data, error, isError, isPending, refetch } = useOrders();
   const orders = useMemo(() => (Array.isArray(data) ? data : []), [data]);
-  // Recomputed on the first render after local midnight.
   const todayKey = currentDayKey();
   const summary = useMemo(
     () => summarizeOrders(orders, dayStartFromKey(todayKey)),

@@ -34,7 +34,6 @@ export default function OrdersScreen() {
   const visibleOrders = orders.filter((order) => {
     const matchesFilter =
       filter === "All" ||
-      // The API can omit status; treat it as matching only "All".
       (order.status || "").toLocaleLowerCase() === filter.toLocaleLowerCase();
     const searchable = [order.order_id, order.client_name, order.client_phone]
       .filter(Boolean)

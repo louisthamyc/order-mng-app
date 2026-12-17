@@ -25,7 +25,6 @@ const PERIOD = "Last 7 days";
 export default function StatisticsScreen() {
   const { data, error, isError, isPending, refetch } = useOrders();
   const orders = useMemo(() => (Array.isArray(data) ? data : []), [data]);
-  // Recomputed on the first render after local midnight.
   const todayKey = currentDayKey();
   const stats = useMemo(
     () => summarizeLast7Days(orders, dayStartFromKey(todayKey)),

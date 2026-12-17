@@ -95,7 +95,6 @@ export default function OrderDetailsScreen() {
     setNotice(null);
     try {
       await updateStatus.mutateAsync({ orderId: order.order_id, status: target });
-      // Placeholder until the update-status API is ready.
       setNotice(
         `Status update to “${target}” isn’t connected to the API yet. Nothing was saved.`,
       );

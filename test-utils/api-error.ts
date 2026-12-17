@@ -1,7 +1,6 @@
 import { AxiosError } from "axios";
 import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
-/** Builds an AxiosError the way a failed API call would, with a JSON body. */
 export function makeApiError(status: number, data: Record<string, unknown>) {
   const config = { headers: {} } as InternalAxiosRequestConfig;
   const response: AxiosResponse = {
