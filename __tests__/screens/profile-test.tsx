@@ -63,6 +63,18 @@ describe("ProfileScreen", () => {
     expect(getProfile).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["admin", true],
+    ["worker", false],
+  ])("shows store settings to the %s role: %s", async (role, visible) => {
+    jest.mocked(useAuth).mockReturnValue(mockAuth({ role }));
+    jest.spyOn(authApi, "profile").mockResolvedValue(profile);
+    await renderWithProviders(<ProfileScreen />);
+    await screen.findByText("Aisha binti Rahman");
+
+    expect(screen.queryByText("STORE SETTINGS") !== null).toBe(visible);
+  });
+
   it("signs out and returns to sign-in", async () => {
     jest.spyOn(authApi, "profile").mockResolvedValue(profile);
     await renderWithProviders(<ProfileScreen />);

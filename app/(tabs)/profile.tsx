@@ -4,6 +4,7 @@ import { Lucide } from "@react-native-vector-icons/lucide";
 import { Card, Header, Pill, Screen } from "../../components/ui";
 import palette from "../../utils/colors";
 import { useAuth } from "../../utils/auth-context";
+import { isAdminRole } from "../../utils/role";
 import { useProfile } from "../../services/auth";
 import { getApiErrorMessage } from "../../services/api/error-message";
 
@@ -24,7 +25,7 @@ const menuItems = [
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { signOut, userId } = useAuth();
+  const { signOut, userId, role } = useAuth();
   const { data: profile, error, isError, isLoading } = useProfile(userId);
 
   const name =
@@ -74,34 +75,36 @@ export default function ProfileScreen() {
           <Pill label={profile?.role?.toUpperCase() ?? "—"} tone="green" />
         </View>
       </Card>
-      <View>
-        <Text style={screenStyles.menuSectionTitle}>STORE SETTINGS</Text>
-        <Card style={screenStyles.menuCard}>
-          {menuItems.map((item, index) => (
-            <Pressable
-              key={item.label}
-              accessibilityRole="button"
-              style={[
-                screenStyles.menuRow,
-                index < menuItems.length - 1 && screenStyles.menuBorder,
-              ]}
-            >
-              <View style={screenStyles.menuIcon}>
-                <Lucide name={item.icon} size={17} color={palette.green} />
-              </View>
-              <View style={screenStyles.menuCopy}>
-                <Text style={screenStyles.menuLabel}>{item.label}</Text>
-                <Text style={screenStyles.menuHint}>{item.hint}</Text>
-              </View>
-              <Lucide
-                name="chevron-right"
-                size={18}
-                color={palette.placeholder}
-              />
-            </Pressable>
-          ))}
-        </Card>
-      </View>
+      {isAdminRole(role) ? (
+        <View>
+          <Text style={screenStyles.menuSectionTitle}>STORE SETTINGS</Text>
+          <Card style={screenStyles.menuCard}>
+            {menuItems.map((item, index) => (
+              <Pressable
+                key={item.label}
+                accessibilityRole="button"
+                style={[
+                  screenStyles.menuRow,
+                  index < menuItems.length - 1 && screenStyles.menuBorder,
+                ]}
+              >
+                <View style={screenStyles.menuIcon}>
+                  <Lucide name={item.icon} size={17} color={palette.green} />
+                </View>
+                <View style={screenStyles.menuCopy}>
+                  <Text style={screenStyles.menuLabel}>{item.label}</Text>
+                  <Text style={screenStyles.menuHint}>{item.hint}</Text>
+                </View>
+                <Lucide
+                  name="chevron-right"
+                  size={18}
+                  color={palette.placeholder}
+                />
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         onPress={async () => {

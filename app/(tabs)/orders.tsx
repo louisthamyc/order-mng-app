@@ -11,7 +11,9 @@ import { useRouter } from "expo-router";
 import { Lucide } from "@react-native-vector-icons/lucide";
 import { Card, Header, Screen } from "../../components/ui";
 import { OrderCard } from "../../components/order-card";
-import { useOrders } from "../../services/orders";
+import { useVisibleOrders } from "../../services/orders";
+import { useAuth } from "../../utils/auth-context";
+import { isAdminRole } from "../../utils/role";
 import palette from "../../utils/colors";
 
 const filters = [
@@ -27,7 +29,10 @@ export default function OrdersScreen() {
   const router = useRouter();
   const [filter, setFilter] = useState<OrderFilter>("All");
   const [query, setQuery] = useState("");
-  const { data, error, isError, isPending, isFetching, refetch } = useOrders();
+  const { role } = useAuth();
+  const isAdmin = isAdminRole(role);
+  const { data, error, isError, isPending, isFetching, refetch } =
+    useVisibleOrders(isAdmin);
   const orders = Array.isArray(data) ? data : [];
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -49,7 +54,7 @@ export default function OrdersScreen() {
     <View style={screenStyles.screen}>
       <Screen style={screenStyles.screenContent}>
         <Header
-          eyebrow="YOUR STORE"
+          eyebrow={isAdmin ? "YOUR STORE" : "ASSIGNED TO YOU"}
           title="Orders"
           right={
             <View style={screenStyles.headerActions}>
@@ -145,12 +150,16 @@ export default function OrdersScreen() {
             />
             <Text style={screenStyles.emptyTitle}>
               {orders.length === 0
-                ? "No orders available"
+                ? isAdmin
+                  ? "No orders available"
+                  : "No orders assigned to you"
                 : "No matching orders"}
             </Text>
             <Text style={screenStyles.emptyCopy}>
               {orders.length === 0
-                ? "Orders will appear here when they’re available."
+                ? isAdmin
+                  ? "Orders will appear here when they’re available."
+                  : "Orders assigned to you will appear here."
                 : "Try another status or search term."}
             </Text>
           </Card>
@@ -171,15 +180,17 @@ export default function OrdersScreen() {
           </View>
         )}
       </Screen>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Create order"
-        onPress={() => router.push("/create-order")}
-        style={screenStyles.fab}
-      >
-        <Lucide name="plus" size={20} color={palette.white} />
-        <Text style={screenStyles.fabText}>Create order</Text>
-      </Pressable>
+      {isAdmin ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Create order"
+          onPress={() => router.push("/create-order")}
+          style={screenStyles.fab}
+        >
+          <Lucide name="plus" size={20} color={palette.white} />
+          <Text style={screenStyles.fabText}>Create order</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

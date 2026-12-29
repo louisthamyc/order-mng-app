@@ -14,12 +14,13 @@ import { Card, Header, Pill, Screen } from "../../components/ui";
 import { getApiErrorMessage } from "../../services/api/error-message";
 import {
   ORDER_STATUSES,
-  useOrders,
+  useVisibleOrders,
   usePatchAssignedOrderStatus,
   useUpdateOrderStatus,
 } from "../../services/orders";
 import type { OrderStatus } from "../../services/orders";
 import { useAuth } from "../../utils/auth-context";
+import { isAdminRole } from "../../utils/role";
 import palette from "../../utils/colors";
 import {
   normalize,
@@ -42,11 +43,12 @@ function formatDateTime(value?: string | null) {
 export default function OrderDetailsScreen() {
   const router = useRouter();
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
-  const { data, error, isError, isPending, refetch } = useOrders();
+  const { role } = useAuth();
+  const isAdmin = isAdminRole(role);
+  const { data, error, isError, isPending, refetch } =
+    useVisibleOrders(isAdmin);
   const adminUpdate = useUpdateOrderStatus();
   const workerUpdate = usePatchAssignedOrderStatus();
-  const { role } = useAuth();
-  const isAdmin = role?.toLowerCase() === "admin";
   const updateStatus = isAdmin ? adminUpdate : workerUpdate;
   const [selected, setSelected] = useState<OrderStatus | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

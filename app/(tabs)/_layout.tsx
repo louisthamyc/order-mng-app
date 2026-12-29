@@ -3,6 +3,8 @@ import { Image } from "react-native";
 import type { ColorValue, ImageSourcePropType } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import palette from "../../utils/colors";
+import { useAuth } from "../../utils/auth-context";
+import { isAdminRole } from "../../utils/role";
 
 function TabIcon({ source, color }: { source: ImageSourcePropType; color: ColorValue }) {
   return (
@@ -16,6 +18,8 @@ function TabIcon({ source, color }: { source: ImageSourcePropType; color: ColorV
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { role } = useAuth();
+  const isAdmin = isAdminRole(role);
 
   return (
     <Tabs
@@ -34,19 +38,21 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Dashboard",
-          tabBarIcon: ({ color }) => (
-            <TabIcon
-              source={require("../../assets/navigation/dashboard.png")}
-              color={color}
-            />
-          ),
-          tabBarAccessibilityLabel: "Dashboard",
-        }}
-      />
+      <Tabs.Protected guard={isAdmin}>
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: "Dashboard",
+            tabBarIcon: ({ color }) => (
+              <TabIcon
+                source={require("../../assets/navigation/dashboard.png")}
+                color={color}
+              />
+            ),
+            tabBarAccessibilityLabel: "Dashboard",
+          }}
+        />
+      </Tabs.Protected>
       <Tabs.Screen
         name="orders"
         options={{
@@ -60,19 +66,21 @@ export default function TabLayout() {
           tabBarAccessibilityLabel: "Orders",
         }}
       />
-      <Tabs.Screen
-        name="statistics"
-        options={{
-          title: "Order stats",
-          tabBarIcon: ({ color }) => (
-            <TabIcon
-              source={require("../../assets/navigation/statistics.png")}
-              color={color}
-            />
-          ),
-          tabBarAccessibilityLabel: "Order statistics",
-        }}
-      />
+      <Tabs.Protected guard={isAdmin}>
+        <Tabs.Screen
+          name="statistics"
+          options={{
+            title: "Order stats",
+            tabBarIcon: ({ color }) => (
+              <TabIcon
+                source={require("../../assets/navigation/statistics.png")}
+                color={color}
+              />
+            ),
+            tabBarAccessibilityLabel: "Order statistics",
+          }}
+        />
+      </Tabs.Protected>
       <Tabs.Screen
         name="profile"
         options={{

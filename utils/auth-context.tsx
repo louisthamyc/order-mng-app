@@ -11,6 +11,7 @@ import {
   clearAccessToken,
   setAccessToken,
 } from "../services/api/client";
+import { queryClient } from "../services/api/query-client";
 import { authApi } from "../services/auth";
 import { appStorage } from "./app-storage";
 import {
@@ -65,12 +66,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (isValidSession) {
           if (!isMounted) return;
+          const storedRole = await appStorage.getRole();
+          if (storedRole) setRole(storedRole);
+          else if (storedUserId) await loadProfile(storedUserId);
+          if (!isMounted) return;
           setTokenExpiresAt(expiresAt);
           setUserId(storedUserId);
           setIsSignedIn(true);
-          const storedRole = await appStorage.getRole();
-          if (isMounted && storedRole) setRole(storedRole);
-          else if (isMounted && storedUserId) void loadProfile(storedUserId);
           return;
         }
 
@@ -115,6 +117,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error("The sign-in response did not include a user ID.");
     }
 
+    await appStorage.clearProfile();
+    queryClient.clear();
+
     try {
       await saveAccessToken(token);
       await setTokenExpTime(expiresAt);
@@ -124,10 +129,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw error;
     }
     setAccessToken(token);
+    await loadProfile(signedInUserId);
     setTokenExpiresAt(expiresAt);
     setUserId(signedInUserId);
     setIsSignedIn(true);
-    await loadProfile(signedInUserId);
   }
 
   const signOut = useCallback(async () => {
@@ -138,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserId(null);
     setRole(null);
     setIsSignedIn(false);
+    queryClient.clear();
   }, []);
 
   useEffect(() => {

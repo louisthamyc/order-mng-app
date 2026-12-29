@@ -13,7 +13,7 @@ app/ (routes, screens)
   └─> utils/        auth session context (SecureStore), palette, order rules, dashboard summary, 7-day stats
 ```
 
-- `app/_layout.tsx` wraps the app in `QueryClientProvider` and `AuthProvider`. It gates routes with `Stack.Protected` on `isSignedIn`. When signed in, users see `(tabs)` and `create-order`. When signed out, they see `(auth)`.
+- `app/_layout.tsx` wraps the app in `QueryClientProvider` and `AuthProvider`. It gates routes with `Stack.Protected` on `isSignedIn`. When signed in, users see `(tabs)`; admins also get `create-order`, the Dashboard and Order stats tabs. Workers get only Orders (assigned to them) and Profile. When signed out, they see `(auth)`.
 - Screens get server data only through the hooks in `services/`. Those hooks call one shared Axios instance (`services/api/client.ts`), and its request interceptor adds the bearer token.
 - `utils/auth-context.tsx` owns the session. It saves the token, its expiry and the user id in Expo SecureStore. It also switches the API client's token provider.
 
@@ -128,6 +128,7 @@ The API client is configured in `services/api/client.ts`.
 | POST   | `/auth/signup`  | Create an account          |
 | POST   | `/auth/profile` | Load the signed-in profile |
 | GET    | `/orders`       | List orders                |
+| GET    | `/orders/assigned` | List a worker's assigned orders |
 | POST   | `/orders`       | Create an order            |
 
 API responses are accessed through TanStack React Query hooks in `services/auth.ts`, `services/orders.ts` and `services/api/hooks.ts`. Requests automatically include the stored access token in the `Authorization` bearer header. `GET /orders` may return `Order[]` or `{ orders: Order[] }`, and both shapes are handled.

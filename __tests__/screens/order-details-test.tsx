@@ -157,12 +157,14 @@ describe("OrderDetailsScreen", () => {
 
     it("lets workers update through the assigned-orders endpoint", async () => {
       signInAs("worker");
-      openOrder("ORD-A");
+      const listAll = openOrder("ORD-A");
+      jest.spyOn(ordersApi, "listAssigned").mockResolvedValue([order]);
       const patch = jest
         .spyOn(apiClient, "patch")
         .mockResolvedValue({ data: {} });
       await renderWithProviders(<OrderDetailsScreen />);
       await screen.findByText("Aisha Rahman");
+      expect(listAll).not.toHaveBeenCalled();
 
       await fireEvent.press(
         await screen.findByRole("radio", { name: "Delivered" }),

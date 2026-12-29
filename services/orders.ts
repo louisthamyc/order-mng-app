@@ -116,10 +116,14 @@ export function useCreateOrder() {
   });
 }
 
-export function useAssignedOrders() {
-  return useApiQuery<Order[], readonly ["orders", "assigned"]>({
-    queryKey: ["orders", "assigned"] as const,
-    queryFn: ({ api, signal }) => ordersApi.listAssigned(api, signal),
+export function useVisibleOrders(isAdmin: boolean) {
+  const scope = isAdmin ? "list" : "assigned";
+  return useApiQuery<Order[], readonly ["orders", "list" | "assigned"]>({
+    queryKey: ["orders", scope] as const,
+    queryFn: ({ api, signal }) =>
+      isAdmin
+        ? ordersApi.list(api, signal)
+        : ordersApi.listAssigned(api, signal),
   });
 }
 

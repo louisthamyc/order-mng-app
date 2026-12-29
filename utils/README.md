@@ -6,6 +6,7 @@ Code shared by the routes in `app/` and the components in `components/` that is 
 - authentication session state (`auth-context.tsx`), with token persistence in Expo SecureStore (`token-store.ts`)
 - an unused AsyncStorage helper for profile fields (`app-storage.ts`)
 - the app colour palette (`colors.ts`)
+- the admin role check, `isAdminRole` (`role.ts`)
 - the pure order rules both order screens share: timestamp parsing, local day keys, the cancelled/MYR/revenue checks, sen amounts, status labels (`order-rules.ts`)
 - the pure function that builds the dashboard summary from orders (`order-summary.ts`)
 - the pure function that builds the Statistics tab's last-7-days figures (`order-stats.ts`)
@@ -20,7 +21,7 @@ This directory has no subdirectories. Related contracts:
 ## Interface
 - `auth-context.tsx`
   - `AuthProvider({ children })` [auth-context.tsx:AuthProvider]: React context provider. `app/_layout.tsx` mounts it.
-  - `useAuth(): AuthContextValue` [auth-context.tsx:useAuth]: returns `{ isSignedIn, isAuthReady, userId, signIn, signOut }`.
+  - `useAuth(): AuthContextValue` [auth-context.tsx:useAuth]: returns `{ isSignedIn, isAuthReady, userId, role, signIn, signOut }`.
     - `signIn(token: string, expiresAt: number, userId: string): Promise<void>`. `expiresAt` is a Unix time in **seconds**.
     - `signOut(): Promise<void>`.
   - The `AuthContextValue` type is not exported.
@@ -72,7 +73,7 @@ This directory has no subdirectories. Related contracts:
 - When signed in, a timer calls `signOut` when the token expires. Each `setTimeout` delay is capped at `2_147_000_000` ms, to stay under the platform timer limit [auth-context.tsx:checkExpiration].
 - `token-store.clearAccessToken` always deletes the token, its expiry and the user ID together. `saveAccessToken` with an empty or missing token clears all three and does not store anything [token-store.ts:clearAccessToken, saveAccessToken].
 - SecureStore keys: `access-token`, `access-token-exp` and `user-id` [token-store.ts:ACCESS_TOKEN_KEY, ACCESS_TOKEN_EXP_KEY, USER_ID_KEY]. AsyncStorage keys: `user_name`, `user_email`, `user_role` and `user_phone` [app-storage.ts:appStorage].
-- After `signIn` saves the session, it calls `authApi.profile({ id })` and saves `name`, `phone_number` and `role` with `appStorage.saveProfile`; `role` is exposed by `useAuth()`. If the request fails, sign-in still succeeds and `role` falls back to the stored value (or `null`). On start-up the stored role is restored, and fetched if missing. `signOut` clears the stored profile [auth-context.tsx:signIn, signOut].
+- `signIn` first clears the stored profile and the React Query cache; `signOut` clears both too. `isSignedIn` becomes true only after the role is resolved. After `signIn` saves the session, it calls `authApi.profile({ id })` and saves `name`, `phone_number` and `role` with `appStorage.saveProfile`; `role` is exposed by `useAuth()`. If the request fails, sign-in still succeeds and `role` falls back to the stored value (or `null`). On start-up the stored role is restored, and fetched if missing. `signOut` clears the stored profile [auth-context.tsx:signIn, signOut].
 - `summarizeOrders` is pure. It does not mutate its input, and `recentOrders` is built from a sorted copy. It follows these rules [order-summary.ts:summarizeOrders]:
   - **Closed and open:** the closed statuses are `delivered`, `completed`, `cancelled` and `canceled`. Status and priority are trimmed and lowercased before comparison. Every other status counts as open.
   - **Attention:** `attentionOrders` holds the open orders that are `pending`, have priority `high` or `urgent`, or have an empty `assignee_id`.

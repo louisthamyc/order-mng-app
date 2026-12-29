@@ -7,6 +7,7 @@ import { queryClient } from "../services/api/query-client";
 import { setAccessTokenProvider } from "../services/api/client";
 import { getAccessToken } from "../utils/token-store";
 import { AuthProvider, useAuth } from "../utils/auth-context";
+import { isAdminRole } from "../utils/role";
 
 setAccessTokenProvider(getAccessToken);
 
@@ -22,7 +23,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { isSignedIn, isAuthReady } = useAuth();
+  const { isSignedIn, isAuthReady, role } = useAuth();
 
   if (!isAuthReady) {
     return (
@@ -41,7 +42,9 @@ function RootNavigator() {
     >
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="create-order" />
+        <Stack.Protected guard={isAdminRole(role)}>
+          <Stack.Screen name="create-order" />
+        </Stack.Protected>
         <Stack.Screen name="order/[orderId]" />
       </Stack.Protected>
 

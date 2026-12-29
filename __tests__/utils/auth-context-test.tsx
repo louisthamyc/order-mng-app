@@ -1,8 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { queryClient } from "../../services/api/query-client";
 import { authApi } from "../../services/auth";
 import { makeApiError } from "../../test-utils/api-error";
+import { deferred } from "../../test-utils/render";
 import { AuthProvider, useAuth } from "../../utils/auth-context";
 import * as tokenStore from "../../utils/token-store";
 
@@ -70,6 +72,40 @@ describe("AuthProvider profile", () => {
 
     await waitFor(() => expect(result.current.role).toBe("worker"));
     expect(fetchProfile).not.toHaveBeenCalled();
+  });
+
+  it("stays signed out until the role is known", async () => {
+    const request = deferred<typeof profile>();
+    jest.spyOn(authApi, "profile").mockReturnValue(request.promise);
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isAuthReady).toBe(true));
+
+    let signingIn: Promise<void> = Promise.resolve();
+    await act(async () => {
+      signingIn = result.current.signIn("token", futureExp(), "USR-1");
+    });
+    expect(result.current.isSignedIn).toBe(false);
+
+    await act(async () => {
+      request.resolve(profile);
+      await signingIn;
+    });
+    expect(result.current.isSignedIn).toBe(true);
+    expect(result.current.role).toBe("admin");
+  });
+
+  it("does not reuse a previous user's role or cached orders", async () => {
+    await AsyncStorage.setItem("user_role", "admin");
+    queryClient.setQueryData(["orders", "assigned"], []);
+    jest.spyOn(authApi, "profile").mockRejectedValue(makeApiError(500, {}));
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isAuthReady).toBe(true));
+
+    await act(() => result.current.signIn("token", futureExp(), "USR-2"));
+
+    expect(result.current.role).toBeNull();
+    expect(queryClient.getQueryData(["orders", "assigned"])).toBeUndefined();
+    queryClient.clear();
   });
 
   it("clears the stored profile on sign-out", async () => {

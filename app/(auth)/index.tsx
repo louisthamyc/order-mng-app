@@ -18,7 +18,8 @@ export default function SignInScreen() {
   const [notice, setNotice] = useState("");
   const signin = useSignin();
   const { signIn } = useAuth();
-  const isLoading = signin.isPending;
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const isLoading = signin.isPending || isSigningIn;
 
   async function handleSubmit() {
     if (isLoading) return;
@@ -41,6 +42,7 @@ export default function SignInScreen() {
         return;
       }
 
+      setIsSigningIn(true);
       try {
         await signIn(
           response.accessToken,
@@ -50,6 +52,8 @@ export default function SignInScreen() {
       } catch (error: unknown) {
         setNotice(getApiErrorMessage(error, "Unable to save sign-in."));
         return;
+      } finally {
+        setIsSigningIn(false);
       }
 
       router.replace("/(tabs)");

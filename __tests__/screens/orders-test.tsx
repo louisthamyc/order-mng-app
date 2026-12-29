@@ -4,8 +4,18 @@ import OrdersScreen from "../../app/(tabs)/orders";
 import { apiClient } from "../../services/api/client";
 import { ordersApi } from "../../services/orders";
 import type { Order } from "../../services/orders";
+import { useAuth } from "../../utils/auth-context";
+import { mockAuth } from "../../test-utils/auth";
 import { makeOrder } from "../../test-utils/fixtures";
 import { deferred, renderWithProviders } from "../../test-utils/render";
+
+jest.mock("../../utils/auth-context");
+
+function signInAs(role: string) {
+  jest.mocked(useAuth).mockReturnValue(mockAuth({ role }));
+}
+
+beforeEach(() => signInAs("admin"));
 
 const orders = [
   makeOrder({ order_id: "ORD-A", client_name: "Aisha Rahman", status: "Pending", client_phone: "60111111111" }),
@@ -144,6 +154,45 @@ describe("OrdersScreen", () => {
       expect(screen.getByText("No matching orders")).toBeOnTheScreen();
       expect(
         screen.getByText("Try another status or search term."),
+      ).toBeOnTheScreen();
+    });
+  });
+
+  describe("as a worker", () => {
+    beforeEach(() => signInAs("worker"));
+
+    it("lists only assigned orders, without a create button", async () => {
+      const listAll = jest.spyOn(ordersApi, "list");
+      const listAssigned = jest
+        .spyOn(ordersApi, "listAssigned")
+        .mockResolvedValue([orders[0]]);
+      await renderWithProviders(<OrdersScreen />);
+
+      expect(await screen.findByText("Aisha Rahman")).toBeOnTheScreen();
+      expect(screen.getByText("ASSIGNED TO YOU")).toBeOnTheScreen();
+      expect(
+        screen.queryByRole("button", { name: "Create order" }),
+      ).toBeNull();
+      expect(listAssigned).toHaveBeenCalled();
+      expect(listAll).not.toHaveBeenCalled();
+    });
+
+    it("requests the assigned-orders endpoint", async () => {
+      const get = jest
+        .spyOn(apiClient, "get")
+        .mockResolvedValue({ data: { orders: [orders[0]] } });
+      await renderWithProviders(<OrdersScreen />);
+
+      expect(await screen.findByText("Aisha Rahman")).toBeOnTheScreen();
+      expect(get).toHaveBeenCalledWith("/orders/assigned", expect.anything());
+    });
+
+    it("says when nothing is assigned", async () => {
+      jest.spyOn(ordersApi, "listAssigned").mockResolvedValue([]);
+      await renderWithProviders(<OrdersScreen />);
+
+      expect(
+        await screen.findByText("No orders assigned to you"),
       ).toBeOnTheScreen();
     });
   });
