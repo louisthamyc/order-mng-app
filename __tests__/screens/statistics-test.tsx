@@ -7,13 +7,13 @@ import { makeApiError } from "../../test-utils/api-error";
 import { makeOrder } from "../../test-utils/fixtures";
 import { deferred, renderWithProviders } from "../../test-utils/render";
 
-const longDate = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
+const shortDate = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
   day: "numeric",
-  month: "long",
+  month: "short",
 });
 
-const today = new Date();
+const today = new Date(2026, 11, 12, 10);
 const noonDaysAgo = (days: number) =>
   new Date(
     today.getFullYear(),
@@ -22,20 +22,24 @@ const noonDaysAgo = (days: number) =>
     12,
   ).toISOString();
 
-const weekOrders = () => [
+const monthOrders = () => [
   makeOrder({ created_at: noonDaysAgo(0), status: "Processing", total_amount: 120 }),
   makeOrder({ created_at: noonDaysAgo(3), status: "Delivered", total_amount: 80 }),
   makeOrder({ created_at: noonDaysAgo(0), status: "Cancelled", total_amount: 30 }),
 ];
 
 describe("StatisticsScreen", () => {
-  it("shows placeholders and a spinner while loading, with no bars", async () => {
+  beforeEach(() => {
+    jest.spyOn(Date, "now").mockReturnValue(today.getTime());
+  });
+
+  it("shows placeholders and a spinner while loading, with no daily sales", async () => {
     const request = deferred<Order[]>();
     jest.spyOn(ordersApi, "list").mockReturnValue(request.promise);
     await renderWithProviders(<StatisticsScreen />);
 
     expect(screen.getAllByText("…")).toHaveLength(2);
-    expect(screen.queryByTestId(/^revenue-bar-/)).toBeNull();
+    expect(screen.queryByTestId(/^revenue-day-/)).toBeNull();
 
     request.resolve([]);
     expect(
@@ -47,7 +51,7 @@ describe("StatisticsScreen", () => {
     const list = jest
       .spyOn(ordersApi, "list")
       .mockRejectedValueOnce(makeApiError(500, { message: "Server unavailable" }))
-      .mockResolvedValueOnce(weekOrders());
+      .mockResolvedValueOnce(monthOrders());
     await renderWithProviders(<StatisticsScreen />);
 
     const retry = await screen.findByLabelText("Retry loading orders");
@@ -63,8 +67,8 @@ describe("StatisticsScreen", () => {
 
   it.each([
     ["no orders at all", () => []],
-    ["only an order from 10 days ago", () => [makeOrder({ created_at: noonDaysAgo(10) })]],
-  ])("shows the quiet-week state with %s", async (_name, orders) => {
+    ["only an order from last month", () => [makeOrder({ created_at: noonDaysAgo(12) })]],
+  ])("shows the quiet-month state with %s", async (_name, orders) => {
     jest.spyOn(ordersApi, "list").mockResolvedValue(orders());
     await renderWithProviders(<StatisticsScreen />);
 
@@ -75,7 +79,7 @@ describe("StatisticsScreen", () => {
   });
 
   it("shows revenue, orders placed, the breakdown and the period", async () => {
-    jest.spyOn(ordersApi, "list").mockResolvedValue(weekOrders());
+    jest.spyOn(ordersApi, "list").mockResolvedValue(monthOrders());
     await renderWithProviders(<StatisticsScreen />);
 
     expect(
@@ -87,18 +91,17 @@ describe("StatisticsScreen", () => {
         .getAllByText(/^(Cancelled|Delivered|Processing)$/)
         .map((node) => node.props.children),
     ).toEqual(["Cancelled", "Delivered", "Processing"]);
-    expect(screen.getAllByText("Last 7 days")).toHaveLength(2);
-    expect(screen.queryByText("This week")).toBeNull();
+    expect(screen.getAllByText("December 2026")).toHaveLength(2);
     expect(screen.queryByText("No data")).toBeNull();
   });
 
-  it("labels today's bar with Today, its date and today's revenue", async () => {
-    jest.spyOn(ordersApi, "list").mockResolvedValue(weekOrders());
+  it("lists today's date with its revenue and order count", async () => {
+    jest.spyOn(ordersApi, "list").mockResolvedValue(monthOrders());
     await renderWithProviders(<StatisticsScreen />);
 
     expect(
       await screen.findByLabelText(
-        `Today, ${longDate.format(today)}, ${formatOrderAmount(120, "MYR")}`,
+        `Today, ${shortDate.format(today)}, ${formatOrderAmount(120, "MYR")}, 1 order · Best day`,
       ),
     ).toBeOnTheScreen();
   });

@@ -57,7 +57,7 @@ app/                    Expo Router routes only
   (auth)/               index.tsx (sign in), sign-up.tsx (shown when signed out)
   (tabs)/               index.tsx (dashboard), orders, statistics, profile (shown when signed in)
   create-order.tsx      Create-order form (signed in)
-components/             Shared UI: button, ui, order-card, auth-layout, daily-revenue-bars
+components/             Shared UI: button, ui, order-card, auth-layout, daily-revenue-list
 services/
   api/client.ts         Axios instance; adds the bearer token through setAccessTokenProvider
   api/hooks.ts          useApiQuery / useApiMutation wrappers (invalidateKeys support)
@@ -125,7 +125,7 @@ Patterns:
 - Mock the API layer with `jest.spyOn(ordersApi | authApi, "method")`. Don't mock React Query.
 - Before ending a test, wait until the query has settled, for example with `findBy…` on the loaded or empty state, or by waiting for the spinner text to go away. Otherwise act() warnings leak.
 - For loading states, pass `deferred()` to the mock, press submit, assert the loading UI, then resolve the promise and wait for the result.
-- The suite currently has 138 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
+- The suite currently has 137 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
 
 ## Building with EAS
 
@@ -145,7 +145,7 @@ Done:
 - Sign in and sign up, with token persistence in SecureStore and protected routing
 - Worker role limited to assigned orders and status updates
 - Order details screen with a role-based status update (admin and worker endpoints); pressable order cards
-- Dashboard, Orders list (with a refresh button), Statistics (last 7 days: revenue, daily bars, orders placed, status breakdown), Profile, and Create order
+- Dashboard, Orders list (with a refresh button), Statistics (current calendar month: revenue, sales by date, orders placed, status breakdown), Profile, and Create order
 - Jest + RNTL component and screen tests covering interactions, loading, empty and error states, form validation and navigation
 
 Not yet built:

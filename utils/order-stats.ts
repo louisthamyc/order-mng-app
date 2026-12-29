@@ -13,33 +13,38 @@ export type DayRevenue = {
   key: string;
   date: Date;
   revenueSen: number;
+  orderCount: number;
   isToday: boolean;
 };
 export type StatusCount = { label: string; count: number };
-export type WeekStats = {
+export type MonthStats = {
   days: DayRevenue[];
   revenueSen: number;
   ordersPlaced: number;
   breakdown: StatusCount[];
 };
 
-const WINDOW_DAYS = 7;
-
-export function summarizeLast7Days(
+export function summarizeThisMonth(
   orders: Order[],
   now: Date = new Date(),
-): WeekStats {
+): MonthStats {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const length = new Date(year, month + 1, 0).getDate();
   const days: DayRevenue[] = [];
-  for (let k = WINDOW_DAYS - 1; k >= 0; k--) {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+  for (let dayOfMonth = 1; dayOfMonth <= length; dayOfMonth++) {
+    const date = new Date(year, month, dayOfMonth);
     days.push({
       key: localDayKey(date.getTime()),
       date,
       revenueSen: 0,
-      isToday: k === 0,
+      orderCount: 0,
+      isToday: dayOfMonth === now.getDate(),
     });
   }
-  const dayByKey = new Map(days.map((day) => [day.key, day]));
+  const dayByKey = new Map(
+    days.slice(0, now.getDate()).map((day) => [day.key, day]),
+  );
 
   let ordersPlaced = 0;
   const counts = new Map<string, number>();
@@ -53,7 +58,10 @@ export function summarizeLast7Days(
       : normalize(order.status) || "unknown";
     counts.set(status, (counts.get(status) ?? 0) + 1);
 
-    if (isRevenueOrder(order)) day.revenueSen += amountInSen(order);
+    if (isRevenueOrder(order)) {
+      day.revenueSen += amountInSen(order);
+      day.orderCount += 1;
+    }
   }
 
   const breakdown = [...counts].map(([status, count]) => ({

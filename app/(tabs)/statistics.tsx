@@ -13,14 +13,17 @@ import {
   SectionHeading,
 } from "../../components/ui";
 import { Lucide } from "@react-native-vector-icons/lucide";
-import { DailyRevenueBars } from "../../components/daily-revenue-bars";
+import { DailyRevenueList } from "../../components/daily-revenue-list";
 import { formatOrderAmount } from "../../components/order-card";
 import { useOrders } from "../../services/orders";
 import { currentDayKey, dayStartFromKey } from "../../utils/order-rules";
-import { summarizeLast7Days } from "../../utils/order-stats";
+import { summarizeThisMonth } from "../../utils/order-stats";
 import palette from "../../utils/colors";
 
-const PERIOD = "Last 7 days";
+const monthYear = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+});
 
 const STATUS_COLORS: Record<string, string> = {
   Pending: palette.orangeAccent,
@@ -38,9 +41,10 @@ export default function StatisticsScreen() {
   const orders = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const todayKey = currentDayKey();
   const stats = useMemo(
-    () => summarizeLast7Days(orders, dayStartFromKey(todayKey)),
+    () => summarizeThisMonth(orders, dayStartFromKey(todayKey)),
     [orders, todayKey],
   );
+  const period = monthYear.format(dayStartFromKey(todayKey));
   const hasData = !isPending && !isError;
   const isEmpty = hasData && stats.ordersPlaced === 0;
   const placeholder = isPending ? "…" : "–";
@@ -50,7 +54,7 @@ export default function StatisticsScreen() {
       <Header
         eyebrow="STORE PERFORMANCE"
         title="Order stats"
-        right={<Text style={screenStyles.periodLabel}>{PERIOD}</Text>}
+        right={<Text style={screenStyles.periodLabel}>{period}</Text>}
       />
       <Card style={screenStyles.revenueCard}>
         <View style={screenStyles.revenueTop}>
@@ -97,13 +101,13 @@ export default function StatisticsScreen() {
             </Text>
           </View>
         ) : (
-          <DailyRevenueBars days={stats.days} />
+          <DailyRevenueList days={stats.days} />
         )}
       </Card>
       <StatCard
         label="Orders placed"
         value={hasData ? String(stats.ordersPlaced) : placeholder}
-        caption={PERIOD}
+        caption={period}
       />
       <View>
         <SectionHeading title="Order breakdown" />

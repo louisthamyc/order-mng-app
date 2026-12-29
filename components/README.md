@@ -8,7 +8,7 @@ Shared presentational React Native components used by the Expo Router screens in
 - `button.tsx`: the primary call-to-action button with a loading state.
 - `auth-layout.tsx`: the sign-in and sign-up page shell and its labelled text field.
 - `order-card.tsx`: the order list row and the currency formatter it uses.
-- `daily-revenue-bars.tsx`: the Statistics tab's 7 daily revenue bars.
+- `daily-revenue-list.tsx`: the Statistics tab's sales-by-date list.
 
 These components only render UI. They take data and callbacks through props, and they never fetch data or call the API. Server data comes from the React Query hooks in [`../services/`](../services/README.md). Colours come from `palette` in [`../utils/`](../utils/README.md) (`utils/colors.ts`).
 
@@ -39,17 +39,14 @@ These components only render UI. They take data and callbacks through props, and
 - `[order-card.tsx:formatOrderAmount]` `formatOrderAmount(value: number, currency?: string): string`: formats with `Intl.NumberFormat(undefined, { style: "currency", currency: currency || "MYR" })`. If that throws, for example on an unsupported currency code, it returns `` `${currency || ""} ${amount.toFixed(2)}`.trim() ``. A falsy `value` is treated as 0.
 - `[order-card.tsx:OrderCard]` `OrderCard({ order, onPress? }: { order: Order; onPress?: () => void })`: a `Card` row (wrapped in a `Pressable` with `accessibilityRole="button"` and label `Open order for <client>` only when `onPress` is given) showing the client's initials, `client_name`, the formatted `created_at` date, a status `Pill` and the formatted `total_amount`. `Order` is imported as a type from `../services/orders`.
 
-### `daily-revenue-bars.tsx`
+### `daily-revenue-list.tsx`
 
-- `[daily-revenue-bars.tsx:DailyRevenueBars]` `DailyRevenueBars({ days }: { days: DayRevenue[] })`: stateless. Draws one equal-width column per day (oldest left), each a `TRACK_HEIGHT` (56) track with a bar anchored to its bottom and the short `en-GB` weekday ("Sat") underneath. Today's bar is `palette.green`, the others `palette.chartBar`, on a `palette.chartTrack` track.
-- `[daily-revenue-bars.tsx:TRACK_HEIGHT, MIN_BAR]` exported constants (56 and 3).
-- Bar height: the busiest day fills the track. When the busiest day is 0, every bar is 0 (no 0/0). A day with no revenue is 0; a day with revenue gets `max(MIN_BAR, round(revenueSen / max × TRACK_HEIGHT))`.
-- Accessibility: each column is `accessible` with `accessibilityRole="text"` and the label `"{Today, }{weekday day month}, {formatOrderAmount(revenueSen / 100, "MYR")}"`, e.g. "Today, Saturday 12 December, RM 50.00". The visible weekday is inside the column, so it isn't announced twice.
-- Test IDs: `revenue-bar-{key}` (column) and `revenue-bar-fill-{key}` (bar).
+- `[daily-revenue-list.tsx:DailyRevenueList]` `DailyRevenueList({ days }: { days: DayRevenue[] })`: stateless. A "Sales by date" list of the days with revenue, newest first. Each row shows the date ("Today, " first for today), the MYR total, a bar sized against the best day (today in `palette.green`, others `palette.chartBar`) and the order count, with "Best day" on one row. Without sales it says "No sales yet this month."
+- Accessibility: each row is one `text` element labelled with its date, amount and order count.
 
 ## Invariants
 
-- These components are presentational only. No module here imports Axios, React Query or `services/` runtime code. `order-card.tsx` imports only the `Order` type (`[order-card.tsx:import type { Order }]`) and the pure `statusLabel` rule from `utils/order-rules`; `daily-revenue-bars.tsx` imports only the `DayRevenue` type and `formatOrderAmount`. Keep data fetching in `services/` hooks and pass data in through props.
+- These components are presentational only. No module here imports Axios, React Query or `services/` runtime code. `order-card.tsx` imports only the `Order` type (`[order-card.tsx:import type { Order }]`) and the pure `statusLabel` rule from `utils/order-rules`; `daily-revenue-list.tsx` imports only the `DayRevenue` type and `formatOrderAmount`. Keep data fetching in `services/` hooks and pass data in through props.
 - Colours come from `palette` (`../utils/colors`) in every module. Don't hardcode colour values.
 - `[auth-layout.tsx:AuthField]` sets `accessibilityLabel={label}` on the `TextInput` before spreading `inputProps`, so a caller's `accessibilityLabel` in `inputProps` replaces it. Tests and screens find the field by its label.
 - `[auth-layout.tsx:AuthField]` renders the input as hidden only when `secureTextEntry && !passwordVisible`. The toggle's accessibility label is `"Show password"` or `"Hide password"`, and its visible text is `"Show"` or `"Hide"`.
@@ -69,6 +66,6 @@ These components only render UI. They take data and callbacks through props, and
 
 ## Verification
 
-- Tests: [`../__tests__/components/`](../__tests__/components) (`auth-field-test.tsx`, `button-test.tsx`, `daily-revenue-bars-test.tsx`, `order-card-test.tsx`, `ui-test.tsx`). Shared helpers are in [`../test-utils/`](../test-utils/README.md).
+- Tests: [`../__tests__/components/`](../__tests__/components) (`auth-field-test.tsx`, `button-test.tsx`, `daily-revenue-list-test.tsx`, `order-card-test.tsx`, `ui-test.tsx`). Shared helpers are in [`../test-utils/`](../test-utils/README.md).
 - Run: `npm test`
 - Also: `npx expo lint` and `npx tsc --noEmit`

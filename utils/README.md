@@ -9,7 +9,7 @@ Code shared by the routes in `app/` and the components in `components/` that is 
 - the admin role check, `isAdminRole` (`role.ts`)
 - the pure order rules both order screens share: timestamp parsing, local day keys, the cancelled/failed/MYR/revenue checks, sen amounts, status labels (`order-rules.ts`)
 - the pure function that builds the dashboard summary from orders (`order-summary.ts`)
-- the pure function that builds the Statistics tab's last-7-days figures (`order-stats.ts`)
+- the pure function that builds the Statistics tab's current-month figures (`order-stats.ts`)
 
 This directory has no subdirectories. Related contracts:
 
@@ -51,8 +51,8 @@ This directory has no subdirectories. Related contracts:
   - `amountInSen(order): number`: `total_amount` in whole sen.
   - `statusLabel(status?: string | null): string`: normalised status with its first letter capitalised, or `"Unknown"`.
 - `order-stats.ts` [order-stats.ts]
-  - `summarizeLast7Days(orders: Order[], now = new Date()): WeekStats`
-  - types `DayRevenue = { key, date, revenueSen, isToday }`, `StatusCount = { label, count }`, `WeekStats = { days, revenueSen, ordersPlaced, breakdown }`.
+  - `summarizeThisMonth(orders: Order[], now = new Date()): MonthStats`
+  - types `DayRevenue = { key, date, revenueSen, orderCount, isToday }` (`orderCount` counts only orders included in revenue), `StatusCount = { label, count }`, `MonthStats = { days, revenueSen, ordersPlaced, breakdown }`.
   - The Statistics tab (`app/(tabs)/statistics.tsx`) uses it.
 
 ## Invariants
@@ -84,9 +84,9 @@ This directory has no subdirectories. Related contracts:
   - **Missing values:** a missing or invalid date is never "today". A non-numeric `total_amount` counts as 0, negative amounts count as 0, and cancelled, failed and non-MYR orders are excluded from revenue.
 - **Revenue rule** [order-rules.ts:isRevenueOrder]: an order that is neither cancelled nor failed and whose currency is MYR or empty. Cancelled means a normalised status of `cancelled` or `canceled`. It covers every payment and fulfilment status; it is order value, not money received.
 - **Sen arithmetic** [order-rules.ts:amountInSen]: amounts are summed as whole sen to avoid float drift. Non-numeric and negative amounts count as 0; the product is cut to 6 decimals before rounding so `12.345` → 1235.
-- `summarizeLast7Days` is pure and does not mutate its input [order-stats.ts:summarizeLast7Days]:
-  - **Window:** local midnight 6 days before `now` up to, but not including, local midnight at the start of tomorrow. Days are built with `new Date(y, m, d - k)`, never by subtracting 24-hour steps. An order's day is its local calendar date; orders outside the window, in the future or with an unreadable `created_at` are skipped.
-  - **Days:** always 7, oldest first; only the last has `isToday`. `revenueSen` equals the sum of the days.
+- `summarizeThisMonth` is pure and does not mutate its input [order-stats.ts:summarizeThisMonth]:
+  - **Window:** local midnight on the 1st of `now`'s month up to, but not including, local midnight at the start of tomorrow. Days are built with `new Date(y, m, d)`, never by adding 24-hour steps. An order's day is its local calendar date; orders outside the window, in the future or with an unreadable `created_at` are skipped.
+  - **Days:** one for every day of the month (28 to 31), oldest first; later days stay empty and only today has `isToday`. `revenueSen` equals the sum of the days.
   - **Orders placed:** every order in the window, cancelled, failed and non-MYR included.
   - **Breakdown:** cancelled spellings merge into "Cancelled"; empty statuses into "Unknown"; other statuses are labelled with `statusLabel`. Sorted by count descending, then label in code-unit order (locale-independent), so the result doesn't depend on row order.
 
