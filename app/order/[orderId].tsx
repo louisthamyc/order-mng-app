@@ -106,6 +106,7 @@ export default function OrderDetailsScreen() {
   }
 
   const current = statusLabel(order.status);
+  const isDelivered = normalize(order.status) === "delivered";
   const statusOptions: readonly OrderStatus[] = isAdmin
     ? ORDER_STATUSES
     : WORKER_ORDER_STATUSES;
@@ -114,7 +115,7 @@ export default function OrderDetailsScreen() {
     target === null || normalize(target) === normalize(order.status);
 
   async function handleUpdateStatus() {
-    if (!order || target === null || isUnchanged) return;
+    if (!order || target === null || isUnchanged || isDelivered) return;
     setNotice(null);
     try {
       await updateStatus.mutateAsync({
@@ -170,45 +171,53 @@ export default function OrderDetailsScreen() {
 
       <Card style={styles.statusCard}>
         <Text style={styles.sectionTitle}>Update status</Text>
-        <View style={styles.statusOptions}>
-          {statusOptions.map((status) => {
-            const isSelected = (target ?? current) === status;
-            return (
-              <Pressable
-                key={status}
-                accessibilityRole="radio"
-                accessibilityLabel={status}
-                accessibilityState={{ selected: isSelected }}
-                onPress={() => {
-                  setSelected(status);
-                  setNotice(null);
-                }}
-                style={[styles.chip, isSelected && styles.chipSelected]}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    isSelected && styles.chipTextSelected,
-                  ]}
+        {isDelivered ? (
+          <Text style={styles.lockedText}>
+            This order has been delivered, so its status can’t be changed.
+          </Text>
+        ) : (
+          <View style={styles.statusOptions}>
+            {statusOptions.map((status) => {
+              const isSelected = (target ?? current) === status;
+              return (
+                <Pressable
+                  key={status}
+                  accessibilityRole="radio"
+                  accessibilityLabel={status}
+                  accessibilityState={{ selected: isSelected }}
+                  onPress={() => {
+                    setSelected(status);
+                    setNotice(null);
+                  }}
+                  style={[styles.chip, isSelected && styles.chipSelected]}
                 >
-                  {status}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <Text
+                    style={[
+                      styles.chipText,
+                      isSelected && styles.chipTextSelected,
+                    ]}
+                  >
+                    {status}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         {notice ? (
           <Text accessibilityRole="alert" style={styles.notice}>
             {notice}
           </Text>
         ) : null}
-        <PrimaryButton
-          label="Update status"
-          loading={updateStatus.isPending}
-          loadingLabel="Updating..."
-          disabled={isUnchanged}
-          onPress={() => void handleUpdateStatus()}
-        />
+        {isDelivered ? null : (
+          <PrimaryButton
+            label="Update status"
+            loading={updateStatus.isPending}
+            loadingLabel="Updating..."
+            disabled={isUnchanged}
+            onPress={() => void handleUpdateStatus()}
+          />
+        )}
       </Card>
     </Screen>
   );
@@ -264,4 +273,5 @@ const styles = StyleSheet.create({
   chipText: { color: palette.secondaryText, fontSize: 13, fontWeight: "600" },
   chipTextSelected: { color: palette.green },
   notice: { color: palette.secondaryText, fontSize: 12 },
+  lockedText: { color: palette.muted, fontSize: 13 },
 });

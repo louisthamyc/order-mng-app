@@ -92,7 +92,7 @@ Screens get server data only through React Query hooks in `services/`. Don't cal
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Auth gating uses `Stack.Protected` in `app/_layout.tsx` with `isSignedIn` from `useAuth()`. Add new signed-in screens inside the signed-in guard. Admin-only screens and tabs also go inside a `Protected guard={isAdminRole(role)}`. `isSignedIn` turns true only after the role has loaded.
 - Order details live at `/order/[orderId]` (`app/order/[orderId].tsx`). `OrderCard` is pressable when given `onPress`. The details screen reads the order from the `useVisibleOrders()` cache (`/orders` for admins, `/orders/assigned` for workers).
-- Updating an order's status calls `PATCH /orders/:orderId/status` with `{ order_id, status }` (status lowercased) through `ordersApi.updateStatus`. Both `admin` and `worker` see the status controls (admins pick from `ORDER_STATUSES`, workers from `WORKER_ORDER_STATUSES`: Delivered or Failed); on press, admins call that endpoint and workers call `PATCH /orders/assigned/:orderId/status` (`{ status }`).
+- Updating an order's status calls `PATCH /orders/:orderId/status` with `{ order_id, status }` (status lowercased) through `ordersApi.updateStatus`. A delivered order's status can't be changed by anyone; the controls are replaced by a message. Otherwise both `admin` and `worker` see the status controls (admins pick from `ORDER_STATUSES`, workers from `WORKER_ORDER_STATUSES`: Delivered or Failed); on press, admins call that endpoint and workers call `PATCH /orders/assigned/:orderId/status` (`{ status }`).
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Coding conventions
@@ -125,7 +125,7 @@ Patterns:
 - Mock the API layer with `jest.spyOn(ordersApi | authApi, "method")`. Don't mock React Query.
 - Before ending a test, wait until the query has settled, for example with `findBy…` on the loaded or empty state, or by waiting for the spinner text to go away. Otherwise act() warnings leak.
 - For loading states, pass `deferred()` to the mock, press submit, assert the loading UI, then resolve the promise and wait for the result.
-- The suite currently has 137 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
+- The suite currently has 139 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
 
 ## Building with EAS
 

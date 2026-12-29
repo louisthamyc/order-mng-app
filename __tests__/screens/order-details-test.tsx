@@ -84,6 +84,28 @@ describe("OrderDetailsScreen", () => {
   });
 
   describe("updating the status", () => {
+    it.each(["admin", "worker"])(
+      "does not let the %s role change a delivered order",
+      async (role) => {
+        signInAs(role);
+        const delivered = [{ ...order, status: "delivered" }];
+        openOrder("ORD-A", delivered);
+        jest.spyOn(ordersApi, "listAssigned").mockResolvedValue(delivered);
+        await renderWithProviders(<OrderDetailsScreen />);
+        await screen.findByText("Aisha Rahman");
+
+        expect(
+          screen.getByText(
+            "This order has been delivered, so its status can’t be changed.",
+          ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByRole("radio")).toBeNull();
+        expect(
+          screen.queryByRole("button", { name: "Update status" }),
+        ).toBeNull();
+      },
+    );
+
     it("offers workers only Delivered and Failed", async () => {
       signInAs("worker");
       jest.spyOn(ordersApi, "listAssigned").mockResolvedValue([order]);
