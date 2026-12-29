@@ -20,7 +20,6 @@ const filters = [
   "All",
   "Pending",
   "Processing",
-  "Shipped",
   "Delivered",
 ] as const;
 type OrderFilter = (typeof filters)[number];

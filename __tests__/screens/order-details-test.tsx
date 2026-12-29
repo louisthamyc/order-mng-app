@@ -84,6 +84,44 @@ describe("OrderDetailsScreen", () => {
   });
 
   describe("updating the status", () => {
+    it("offers workers only Delivered and Failed", async () => {
+      signInAs("worker");
+      jest.spyOn(ordersApi, "listAssigned").mockResolvedValue([order]);
+      openOrder("ORD-A");
+      await renderWithProviders(<OrderDetailsScreen />);
+      await screen.findByText("Aisha Rahman");
+
+      expect(
+        screen.getAllByRole("radio").map((radio) => radio.props.accessibilityLabel),
+      ).toEqual(["Delivered", "Failed"]);
+      expect(
+        screen.getByRole("button", { name: "Update status" }),
+      ).toBeDisabled();
+    });
+
+    it("lets workers mark an order as failed", async () => {
+      signInAs("worker");
+      jest.spyOn(ordersApi, "listAssigned").mockResolvedValue([order]);
+      openOrder("ORD-A");
+      const patch = jest
+        .spyOn(apiClient, "patch")
+        .mockResolvedValue({ data: {} });
+      await renderWithProviders(<OrderDetailsScreen />);
+      await screen.findByText("Aisha Rahman");
+
+      await fireEvent.press(screen.getByRole("radio", { name: "Failed" }));
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Update status" }),
+      );
+
+      await waitFor(() =>
+        expect(patch).toHaveBeenCalledWith("/orders/assigned/ORD-A/status", {
+          status: "failed",
+        }),
+      );
+      await screen.findByText("Status updated to “Failed”.");
+    });
+
     it("disables the update button until a different status is picked", async () => {
       openOrder("ORD-A");
       await renderWithProviders(<OrderDetailsScreen />);
@@ -98,8 +136,8 @@ describe("OrderDetailsScreen", () => {
         screen.getByRole("button", { name: "Update status" }),
       ).toBeDisabled();
 
-      await fireEvent.press(screen.getByRole("radio", { name: "Shipped" }));
-      expect(screen.getByRole("radio", { name: "Shipped" })).toBeSelected();
+      await fireEvent.press(screen.getByRole("radio", { name: "Pending" }));
+      expect(screen.getByRole("radio", { name: "Pending" })).toBeSelected();
       expect(
         screen.getByRole("button", { name: "Update status" }),
       ).toBeEnabled();
@@ -114,7 +152,7 @@ describe("OrderDetailsScreen", () => {
       await screen.findByText("Aisha Rahman");
 
       await fireEvent.press(
-        await screen.findByRole("radio", { name: "Shipped" }),
+        await screen.findByRole("radio", { name: "Pending" }),
       );
       await fireEvent.press(
         screen.getByRole("button", { name: "Update status" }),
@@ -122,11 +160,11 @@ describe("OrderDetailsScreen", () => {
 
       await waitFor(() =>
         expect(screen.getByRole("alert")).toHaveTextContent(
-          "Status updated to “Shipped”.",
+          "Status updated to “Pending”.",
         ),
       );
       expect(update).toHaveBeenCalledWith(
-        { orderId: "ORD-A", status: "Shipped" },
+        { orderId: "ORD-A", status: "Pending" },
         expect.anything(),
       );
     });
@@ -140,7 +178,7 @@ describe("OrderDetailsScreen", () => {
       await screen.findByText("Aisha Rahman");
 
       await fireEvent.press(
-        await screen.findByRole("radio", { name: "Shipped" }),
+        await screen.findByRole("radio", { name: "Pending" }),
       );
       await fireEvent.press(
         screen.getByRole("button", { name: "Update status" }),
@@ -149,10 +187,10 @@ describe("OrderDetailsScreen", () => {
       await waitFor(() =>
         expect(patch).toHaveBeenCalledWith("/orders/ORD-A/status", {
           order_id: "ORD-A",
-          status: "shipped",
+          status: "pending",
         }),
       );
-      await screen.findByText("Status updated to “Shipped”.");
+      await screen.findByText("Status updated to “Pending”.");
     });
 
     it("lets workers update through the assigned-orders endpoint", async () => {

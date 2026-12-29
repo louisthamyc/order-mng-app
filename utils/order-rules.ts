@@ -47,8 +47,10 @@ export const isCancelled = (order: Order) =>
 export const isMyr = (order: Order) =>
   ["myr", ""].includes(normalize(order.currency));
 
+export const isFailed = (order: Order) => normalize(order.status) === "failed";
+
 export const isRevenueOrder = (order: Order) =>
-  !isCancelled(order) && isMyr(order);
+  !isCancelled(order) && !isFailed(order) && isMyr(order);
 
 export const amountInSen = (order: Order) => {
   const sen = (Number(order.total_amount) || 0) * 100;

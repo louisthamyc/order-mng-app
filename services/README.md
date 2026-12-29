@@ -18,6 +18,7 @@ The server-data layer of the app. Each domain file exposes a plain `*Api` object
   - `ordersApi.create(order: CreateOrderInput, api = apiClient): Promise<unknown>` - `POST /orders`. [orders.ts:ordersApi.create]
   - `useOrders()` - query with key `["orders", "list"]`, forwards the abort `signal`. [orders.ts:useOrders]
   - `useVisibleOrders(isAdmin)` - `ordersApi.list` under `["orders", "list"]` for admins, `ordersApi.listAssigned` under `["orders", "assigned"]` otherwise. [orders.ts:useVisibleOrders]
+  - `ORDER_STATUSES` (admin choices) and `WORKER_ORDER_STATUSES` (`Delivered`, `Failed`); `OrderStatus` covers both. [orders.ts]
   - `useUpdateOrderStatus()` - mutation wrapping `ordersApi.updateStatus`; invalidates `["orders"]` on success. [orders.ts:useUpdateOrderStatus]
   - `useCreateOrder()` - mutation wrapping `ordersApi.create`; invalidates `["orders"]` on success. [orders.ts:useCreateOrder]
   - `ordersApi.listAssigned`, `getStatus`, `patchAssignedStatus` - `GET /orders/assigned`, `GET /orders/:orderId/status` and `PATCH /orders/assigned/:orderId/status` (body `{ status }`). Hooks: `useOrderStatus(orderId)` (unused by the UI), `usePatchAssignedOrderStatus()` (worker status updates, invalidates `["orders"]`). [orders.ts]

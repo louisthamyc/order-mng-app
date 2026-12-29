@@ -25,7 +25,6 @@ const PERIOD = "Last 7 days";
 const STATUS_COLORS: Record<string, string> = {
   Pending: palette.orangeAccent,
   Processing: palette.blueAccent,
-  Shipped: palette.greenStatus,
   Delivered: palette.success,
   Cancelled: palette.redAccent,
 };

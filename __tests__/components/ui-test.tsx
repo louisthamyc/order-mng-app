@@ -34,11 +34,11 @@ describe("ui components", () => {
     await render(
       <Screen>
         <Card>
-          <Pill label="Shipped" tone="blue" />
+          <Pill label="Processing" tone="blue" />
         </Card>
       </Screen>,
     );
 
-    expect(screen.getByText("Shipped")).toBeOnTheScreen();
+    expect(screen.getByText("Processing")).toBeOnTheScreen();
   });
 });

@@ -123,6 +123,19 @@ describe("summarizeLast7Days", () => {
     ]);
   });
 
+  it("counts failed orders but leaves them out of revenue", () => {
+    const stats = summarizeLast7Days(
+      [
+        makeOrder({ created_at: at(2026, 11, 12, 9), status: "failed", total_amount: 30 }),
+        makeOrder({ created_at: at(2026, 11, 12, 9), total_amount: 7 }),
+      ],
+      now,
+    );
+
+    expect(stats.ordersPlaced).toBe(2);
+    expect(stats.revenueSen).toBe(700);
+  });
+
   it("reports orders but no revenue when every order is cancelled", () => {
     const stats = summarizeLast7Days(
       [

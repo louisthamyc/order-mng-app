@@ -6,7 +6,7 @@ describe("OrderCard", () => {
   it("shows the client, initials, capitalised status and amount", async () => {
     const order = makeOrder({
       client_name: "Aisha Rahman",
-      status: "shipped",
+      status: "delivered",
       total_amount: 42.5,
       currency: "MYR",
     });
@@ -14,7 +14,7 @@ describe("OrderCard", () => {
 
     expect(screen.getByText("Aisha Rahman")).toBeOnTheScreen();
     expect(screen.getByText("AR")).toBeOnTheScreen();
-    expect(screen.getByText("Shipped")).toBeOnTheScreen();
+    expect(screen.getByText("Delivered")).toBeOnTheScreen();
     expect(screen.getByText(formatOrderAmount(42.5, "MYR"))).toBeOnTheScreen();
   });
 

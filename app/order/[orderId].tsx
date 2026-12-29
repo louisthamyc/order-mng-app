@@ -17,6 +17,7 @@ import {
   useVisibleOrders,
   usePatchAssignedOrderStatus,
   useUpdateOrderStatus,
+  WORKER_ORDER_STATUSES,
 } from "../../services/orders";
 import type { OrderStatus } from "../../services/orders";
 import { useAuth } from "../../utils/auth-context";
@@ -105,6 +106,9 @@ export default function OrderDetailsScreen() {
   }
 
   const current = statusLabel(order.status);
+  const statusOptions: readonly OrderStatus[] = isAdmin
+    ? ORDER_STATUSES
+    : WORKER_ORDER_STATUSES;
   const target = selected ?? null;
   const isUnchanged =
     target === null || normalize(target) === normalize(order.status);
@@ -167,7 +171,7 @@ export default function OrderDetailsScreen() {
       <Card style={styles.statusCard}>
         <Text style={styles.sectionTitle}>Update status</Text>
         <View style={styles.statusOptions}>
-          {ORDER_STATUSES.map((status) => {
+          {statusOptions.map((status) => {
             const isSelected = (target ?? current) === status;
             return (
               <Pressable

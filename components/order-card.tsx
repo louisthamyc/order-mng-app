@@ -21,11 +21,9 @@ export function statusTone(status?: string | null) {
   const value = statusLabel(status).toLocaleLowerCase();
   return value === "delivered"
     ? "green"
-    : value === "shipped"
-      ? "blue"
-      : ["processing", "pending"].includes(value)
-        ? "orange"
-        : "neutral";
+    : ["processing", "pending"].includes(value)
+      ? "orange"
+      : "neutral";
 }
 
 export function OrderCard({

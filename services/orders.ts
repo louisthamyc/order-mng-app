@@ -37,11 +37,13 @@ export type CreateOrderInput = Pick<
 export const ORDER_STATUSES = [
   "Pending",
   "Processing",
-  "Shipped",
   "Delivered",
   "Cancelled",
 ] as const;
-export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const WORKER_ORDER_STATUSES = ["Delivered", "Failed"] as const;
+export type OrderStatus =
+  | (typeof ORDER_STATUSES)[number]
+  | (typeof WORKER_ORDER_STATUSES)[number];
 export type UpdateOrderStatusInput = { orderId: string; status: OrderStatus };
 
 export const ordersApi = {

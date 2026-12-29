@@ -7,7 +7,6 @@ const palette = {
   greenOnDark: "#C5DFD4",
   greenIconOnDark: "#D1E8DE",
   greenTextOnDark: "#D7E8E1",
-  greenStatus: "#37856D",
   success: "#4C9A70",
   canvas: "#F6F7F9",
   white: "#FFFFFF",

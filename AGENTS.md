@@ -4,7 +4,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 **Order Manager** is an app for managing store orders. It is still a work in progress. Users sign in or sign up, then use a tab app with these screens: Dashboard, Orders, Statistics and Profile. Orders are created on a separate `create-order` screen.
 
-Roles: only `admin` (`isAdminRole` in `utils/role.ts`) gets the Dashboard and Statistics tabs, the create-order screen, all orders and the profile's store settings. A `worker`, or an unknown role, gets only the Orders and Profile tabs, sees the orders assigned to them and updates their status.
+Roles: only `admin` (`isAdminRole` in `utils/role.ts`) gets the Dashboard and Statistics tabs, the create-order screen, all orders and the profile's store settings. A `worker`, or an unknown role, gets only the Orders and Profile tabs, sees the orders assigned to them and can set their status only to Delivered or Failed.
 
 Stack:
 - Expo SDK 58, React 19.3, React Native 0.88.1, TypeScript 6 (strict)
@@ -92,7 +92,7 @@ Screens get server data only through React Query hooks in `services/`. Don't cal
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Auth gating uses `Stack.Protected` in `app/_layout.tsx` with `isSignedIn` from `useAuth()`. Add new signed-in screens inside the signed-in guard. Admin-only screens and tabs also go inside a `Protected guard={isAdminRole(role)}`. `isSignedIn` turns true only after the role has loaded.
 - Order details live at `/order/[orderId]` (`app/order/[orderId].tsx`). `OrderCard` is pressable when given `onPress`. The details screen reads the order from the `useVisibleOrders()` cache (`/orders` for admins, `/orders/assigned` for workers).
-- Updating an order's status calls `PATCH /orders/:orderId/status` with `{ order_id, status }` (status lowercased) through `ordersApi.updateStatus`. Both `admin` and `worker` see the status controls; on press, admins call that endpoint and workers call `PATCH /orders/assigned/:orderId/status` (`{ status }`).
+- Updating an order's status calls `PATCH /orders/:orderId/status` with `{ order_id, status }` (status lowercased) through `ordersApi.updateStatus`. Both `admin` and `worker` see the status controls (admins pick from `ORDER_STATUSES`, workers from `WORKER_ORDER_STATUSES`: Delivered or Failed); on press, admins call that endpoint and workers call `PATCH /orders/assigned/:orderId/status` (`{ status }`).
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Coding conventions
@@ -125,7 +125,7 @@ Patterns:
 - Mock the API layer with `jest.spyOn(ordersApi | authApi, "method")`. Don't mock React Query.
 - Before ending a test, wait until the query has settled, for example with `findBy…` on the loaded or empty state, or by waiting for the spinner text to go away. Otherwise act() warnings leak.
 - For loading states, pass `deferred()` to the mock, press submit, assert the loading UI, then resolve the promise and wait for the result.
-- The suite currently has 135 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
+- The suite currently has 138 tests and should run with no console errors and no "worker failed to exit" warning. Keep it that way.
 
 ## Building with EAS
 

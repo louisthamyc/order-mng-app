@@ -92,6 +92,9 @@ describe("order checks", () => {
       isRevenueOrder(makeOrder({ status: "Cancelled", currency: "MYR" })),
     ).toBe(false);
     expect(
+      isRevenueOrder(makeOrder({ status: " FAILED ", currency: "MYR" })),
+    ).toBe(false);
+    expect(
       isRevenueOrder(makeOrder({ status: "Processing", currency: "USD" })),
     ).toBe(false);
   });

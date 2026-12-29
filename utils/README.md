@@ -7,7 +7,7 @@ Code shared by the routes in `app/` and the components in `components/` that is 
 - an unused AsyncStorage helper for profile fields (`app-storage.ts`)
 - the app colour palette (`colors.ts`)
 - the admin role check, `isAdminRole` (`role.ts`)
-- the pure order rules both order screens share: timestamp parsing, local day keys, the cancelled/MYR/revenue checks, sen amounts, status labels (`order-rules.ts`)
+- the pure order rules both order screens share: timestamp parsing, local day keys, the cancelled/failed/MYR/revenue checks, sen amounts, status labels (`order-rules.ts`)
 - the pure function that builds the dashboard summary from orders (`order-summary.ts`)
 - the pure function that builds the Statistics tab's last-7-days figures (`order-stats.ts`)
 
@@ -47,7 +47,7 @@ This directory has no subdirectories. Related contracts:
   - `localDayKey(time: number): string`: local `"YYYY-MM-DD"`, or `""` for `NaN`.
   - `currentDayKey(): string`: `localDayKey(Date.now())`. Screens call it on each render and memoise on the result.
   - `dayStartFromKey(key: string): Date`: local midnight of a day key.
-  - `isCancelled(order)`, `isMyr(order)` (normalised currency `myr` or empty), `isRevenueOrder(order)` (not cancelled and MYR).
+  - `isCancelled(order)`, `isMyr(order)` (normalised currency `myr` or empty), `isFailed(order)`, `isRevenueOrder(order)` (not cancelled, not failed, and MYR).
   - `amountInSen(order): number`: `total_amount` in whole sen.
   - `statusLabel(status?: string | null): string`: normalised status with its first letter capitalised, or `"Unknown"`.
 - `order-stats.ts` [order-stats.ts]
@@ -81,13 +81,13 @@ This directory has no subdirectories. Related contracts:
   - **Completed today:** `completedToday` counts closed orders that were not cancelled and whose `completed_at`, or `updated_at` if that is missing, falls on the same local day as `now`.
   - **Today:** an order is "today" when `localDayKey(parseOrderTime(created_at))` equals the day key of `now`.
   - **Revenue:** revenue is MYR only (see `isRevenueOrder`). `revenueToday` is the sum of `amountInSen` over today's revenue orders, divided by 100; `revenueOrdersToday` counts them.
-  - **Missing values:** a missing or invalid date is never "today". A non-numeric `total_amount` counts as 0, negative amounts count as 0, and cancelled and non-MYR orders are excluded from revenue.
-- **Revenue rule** [order-rules.ts:isRevenueOrder]: a non-cancelled order whose currency is MYR or empty. Cancelled means a normalised status of `cancelled` or `canceled`. It covers every payment and fulfilment status; it is order value, not money received.
+  - **Missing values:** a missing or invalid date is never "today". A non-numeric `total_amount` counts as 0, negative amounts count as 0, and cancelled, failed and non-MYR orders are excluded from revenue.
+- **Revenue rule** [order-rules.ts:isRevenueOrder]: an order that is neither cancelled nor failed and whose currency is MYR or empty. Cancelled means a normalised status of `cancelled` or `canceled`. It covers every payment and fulfilment status; it is order value, not money received.
 - **Sen arithmetic** [order-rules.ts:amountInSen]: amounts are summed as whole sen to avoid float drift. Non-numeric and negative amounts count as 0; the product is cut to 6 decimals before rounding so `12.345` → 1235.
 - `summarizeLast7Days` is pure and does not mutate its input [order-stats.ts:summarizeLast7Days]:
   - **Window:** local midnight 6 days before `now` up to, but not including, local midnight at the start of tomorrow. Days are built with `new Date(y, m, d - k)`, never by subtracting 24-hour steps. An order's day is its local calendar date; orders outside the window, in the future or with an unreadable `created_at` are skipped.
   - **Days:** always 7, oldest first; only the last has `isToday`. `revenueSen` equals the sum of the days.
-  - **Orders placed:** every order in the window, cancelled and non-MYR included.
+  - **Orders placed:** every order in the window, cancelled, failed and non-MYR included.
   - **Breakdown:** cancelled spellings merge into "Cancelled"; empty statuses into "Unknown"; other statuses are labelled with `statusLabel`. Sorted by count descending, then label in code-unit order (locale-independent), so the result doesn't depend on row order.
 
 ## Side Effects

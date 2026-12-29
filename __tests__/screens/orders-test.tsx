@@ -19,7 +19,7 @@ beforeEach(() => signInAs("admin"));
 
 const orders = [
   makeOrder({ order_id: "ORD-A", client_name: "Aisha Rahman", status: "Pending", client_phone: "60111111111" }),
-  makeOrder({ order_id: "ORD-B", client_name: "Daniel Lee", status: "Shipped", client_phone: "60122222222" }),
+  makeOrder({ order_id: "ORD-B", client_name: "Daniel Lee", status: "Cancelled", client_phone: "60122222222" }),
   makeOrder({ order_id: "ORD-C", client_name: "Maya Chen", status: "delivered", client_phone: "60133333333" }),
 ];
 
